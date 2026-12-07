@@ -89,6 +89,7 @@ public class GWHandler {
 				if (path.length == 5) {
 					String userId = path[3];
 					String jobId =  path[4];
+					checkJobId(jobId);
 					moverRequest = new Stop(request, response, userId, jobId);
 				} else {
 					throw new RestException(ErrCode.BAD_REQUEST);
@@ -97,6 +98,7 @@ public class GWHandler {
 				if (path.length == 5) {
 					String userId = path[3];
 					String jobId =  path[4];
+					checkJobId(jobId);
 					moverRequest = new Rerun(request, response, userId, jobId);
 				} else {
 					throw new RestException(ErrCode.BAD_REQUEST);
@@ -112,6 +114,7 @@ public class GWHandler {
 				if (path.length == 5) {
 					String userId = path[3];
 					String jobId =  path[4];
+					checkJobId(jobId);
 					moverRequest = new Remove(request, response, userId, jobId);
 				} else {
 					throw new RestException(ErrCode.BAD_REQUEST);
@@ -163,6 +166,13 @@ public class GWHandler {
 		xml.writeStartElement(elementName);
 		xml.writeCharacters(characters);
 		xml.writeEndElement();
+	}
+
+	// job_id 는 숫자다. ifs_mover 명령 인자로도 들어가므로 다른 값은 받지 않는다.
+	private static void checkJobId(String jobId) throws RestException {
+		if (jobId.isEmpty() || !jobId.chars().allMatch(Character::isDigit)) {
+			throw new RestException(ErrCode.BAD_REQUEST);
+		}
 	}
 
 	public void setMoverPath(String moverPath) {

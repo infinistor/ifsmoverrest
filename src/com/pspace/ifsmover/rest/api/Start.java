@@ -134,6 +134,10 @@ public class Start extends MoverRequest {
             Process process = Runtime.getRuntime().exec(command, null, file);
             
             String jobId = waitJobId(uuid);
+            // ifs_mover 는 JOB 행을 만들기 전에 설정 파일을 다 읽는다. S3 키가 평문으로 든 파일이라 바로 지운다.
+            // (job 을 못 찾았어도 지운다. 남은 것은 DeleteConfigFile 이 오래된 것부터 지운다.)
+            deleteConfFile(sourceFileName);
+            deleteConfFile(targetFileName);
             if (jobId == null) {
                 // ifs_mover 가 시작하지 못했거나 제한 시간 안에 JOB 행을 만들지 못했다. 늦게라도 만들어지면 request_id 로 찾을 수 있다.
                 logger.error("ifs_mover did not create a job within {} ms (request_id : {})", JOB_ID_WAIT_MS, uuid);
@@ -152,7 +156,14 @@ public class Start extends MoverRequest {
             int jobState = (int) info.get(DBManager.JOB_TABLE_COLUMN_JOB_STATE);
             logger.info("job state : {}", info.get(DBManager.JOB_TABLE_COLUMN_JOB_STATE));
             logger.info("job error desc : {}", info.get(DBManager.JOB_TABLE_COLUMN_ERROR_DESC));
-            Utils.getDBInstance().insertUserMatchJob(jsonStart.getUserId(), jobId);
+            try {
+                Utils.getDBInstance().insertUserMatchJob(jsonStart.getUserId(), jobId);
+            } catch (RuntimeException e) {
+                // job 은 이미 돌고 있다. 사용자와 묶지 못했으니 실패로 답하고 job 번호를 남긴다(운영자가 정리).
+                logger.error("job {} is running but failed to link it to user {} : {}", jobId, jsonStart.getUserId(), e.getMessage());
+                setReturnJaonError("failed to register job " + jobId + " : " + e.getMessage(), true);
+                return;
+            }
             
             String returnJson = null;
             if (jobState == DBManager.JOB_STATE_ERROR) {
@@ -174,13 +185,13 @@ public class Start extends MoverRequest {
         logger.info("Source.mountpoint : {}", jsonStart.getSource().getMountPoint());
         logger.info("Source.endpoint : {}", jsonStart.getSource().getEndPoint());
         logger.info("Source.access : {}", jsonStart.getSource().getAccess());
-        logger.info("Source.secret : {}", jsonStart.getSource().getSecret());
+        logger.info("Source.secret : {}", jsonStart.getSource().getSecret() == null ? null : "****");
         logger.info("Source.bucket : {}", jsonStart.getSource().getBucket());
         logger.info("Source.prefix : {}", jsonStart.getSource().getPrefix());
         logger.info("Source.move_size : {}", jsonStart.getSource().getMoveSize());
         logger.info("Target.endpoint : {}", jsonStart.getTarget().getEndPoint());
         logger.info("Target.access : {}", jsonStart.getTarget().getAccess());
-        logger.info("Target.secret : {}", jsonStart.getTarget().getSecret());
+        logger.info("Target.secret : {}", jsonStart.getTarget().getSecret() == null ? null : "****");
         logger.info("Target.bucket : {}", jsonStart.getTarget().getBucket());
         logger.info("Target.prefix : {}", jsonStart.getTarget().getPrefix());
     }
@@ -278,6 +289,13 @@ public class Start extends MoverRequest {
             fileWriter.close();
         } catch (IOException e) {
             throw new IOException(e);
+        }
+    }
+
+    private void deleteConfFile(String fileName) {
+        File file = new File(RestConfig.getInstance().getPath(), fileName);
+        if (file.exists() && !file.delete()) {
+            logger.warn("failed to delete config file : {}", file.getPath());
         }
     }
 

@@ -10,32 +10,17 @@
 */
 package com.pspace.ifsmover.rest;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-
 import com.pspace.ifsmover.rest.db.DBManager;
-import com.pspace.ifsmover.rest.db.MariaDB;
-import com.pspace.ifsmover.rest.db.PostgreSQL;
-import com.pspace.ifsmover.rest.db.Sqlite;
+import com.pspace.ifsmover.rest.db.JdbcDBManager;
 
 public class Utils {
-    private static final Logger logger = LoggerFactory.getLogger(Utils.class);
     private static DBManager dbManager;
 
-    public static DBManager getDBInstance() {
+    // db_repository(mariadb·postgresql·sqlite)에 맞는 저장소.
+    public static synchronized DBManager getDBInstance() {
 		if (dbManager == null) {
-			if (RestConfig.getInstance().getDBRepository().equalsIgnoreCase(RestConfig.MARIADB)) {
-				dbManager = MariaDB.getInstance();
-			} else if (RestConfig.getInstance().getDBRepository().equalsIgnoreCase(RestConfig.POSTGRESQL)) {
-				dbManager = PostgreSQL.getInstance();
-			} else if (RestConfig.getInstance().getDBRepository().equalsIgnoreCase(RestConfig.SQLITEDB)) {
-				dbManager = Sqlite.getInstance();
-			} else {
-				logger.error("undefined db repository.");
-				dbManager = null;
-			}
+			dbManager = new JdbcDBManager(RestConfig.getInstance().getDBRepository());
 		}
-		
 		return dbManager;
 	}
 }

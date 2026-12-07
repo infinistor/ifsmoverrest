@@ -20,7 +20,6 @@ import com.pspace.ifsmover.rest.PrintStack;
 import com.pspace.ifsmover.rest.Utils;
 import com.pspace.ifsmover.rest.data.DataStatus;
 import com.pspace.ifsmover.rest.db.DBManager;
-import com.pspace.ifsmover.rest.db.Sqlite;
 import com.pspace.ifsmover.rest.exception.ErrCode;
 import com.pspace.ifsmover.rest.exception.RestException;
 

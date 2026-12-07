@@ -48,7 +48,8 @@ public class Remove extends MoverRequest {
 
         try {
             long matchId = Utils.getDBInstance().getUserMatchJob(userId, jobId);
-            if (matchId == -1) {
+            // getUserMatchJob 은 그 사용자의 job 이 아니면 0 을 돌려준다. (예전에는 -1 과 비교해서 아무 사용자나 남의 job 을 다룰 수 있었다.)
+            if (matchId <= 0) {
                 String returnJson = null;
                 returnJson = "{\"Result\":\"failed\", \"Message\":\"Not exist userId and jobId\"}";
                 response.getOutputStream().write(returnJson.getBytes());
@@ -58,6 +59,10 @@ public class Remove extends MoverRequest {
 
             Map<String, Object> info = null;
             info = Utils.getDBInstance().getJobInfo(jobId);
+            if (info == null) {
+                setReturnJaonError("Not exist jobId", false);
+                return;
+            }
             int jobState = (int) info.get(DBManager.JOB_TABLE_COLUMN_JOB_STATE);
             if (jobState == DBManager.JOB_STATE_INIT) {
                 logger.warn("Job status is INIT. Stop first, and then Remove.");

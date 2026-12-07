@@ -15,25 +15,34 @@ import java.io.File;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+/**
+ * Start·Rerun·Check 가 ifsmover-path 에 만든 source-<uuid>·target-<uuid> 설정 파일(S3 키가 평문)을 지운다.
+ * Start 는 job 이 만들어지면 바로 지우고, 여기서는 남은 것 중 오래된 것만 지운다(ifs_mover 가 아직 읽기 전인 파일은 두려고).
+ */
 public class DeleteConfigFile implements Runnable {
     private static final Logger logger = LoggerFactory.getLogger(DeleteConfigFile.class);
+    private static final long MIN_AGE_MS = 60L * 60 * 1000;
 
     @Override
     public void run() {
-        // TODO Auto-generated method stub
-        String path = RestConfig.getInstance().getPath();
-        File dir = new File(path);
-        File[] files = dir.listFiles();
-
-        for (int i = 0; i < files.length; i++) {
-            if (files[i].getName().startsWith("source-")) {
-                logger.info("delete config file : {}", files[i].getAbsolutePath());
-                files[i].delete();
-            } else if (files[i].getName().startsWith("target-")) {
-                logger.info("delete config file : {}", files[i].getAbsolutePath());
-                files[i].delete();
+        try {
+            File[] files = new File(RestConfig.getInstance().getPath()).listFiles();
+            if (files == null) {
+                return;
             }
+            long now = System.currentTimeMillis();
+            for (File file : files) {
+                String name = file.getName();
+                if ((name.startsWith("source-") || name.startsWith("target-")) && now - file.lastModified() > MIN_AGE_MS) {
+                    logger.info("delete config file : {}", file.getAbsolutePath());
+                    if (!file.delete()) {
+                        logger.warn("failed to delete config file : {}", file.getAbsolutePath());
+                    }
+                }
+            }
+        } catch (RuntimeException e) {
+            // 예약 작업은 예외가 나면 다시 돌지 않으므로 여기서 막는다.
+            logger.error("delete config files failed : {}", e.getMessage());
         }
     }
-    
 }

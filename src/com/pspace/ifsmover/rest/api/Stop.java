@@ -17,7 +17,6 @@ import java.io.InputStreamReader;
 import com.google.common.base.Strings;
 import com.pspace.ifsmover.rest.RestConfig;
 import com.pspace.ifsmover.rest.Utils;
-import com.pspace.ifsmover.rest.db.Sqlite;
 import com.pspace.ifsmover.rest.PrintStack;
 import com.pspace.ifsmover.rest.exception.ErrCode;
 import com.pspace.ifsmover.rest.exception.RestException;
@@ -47,7 +46,8 @@ public class Stop extends MoverRequest {
 
         try {
             long matchId = Utils.getDBInstance().getUserMatchJob(userId, jobId);
-            if (matchId == -1) {
+            // getUserMatchJob 은 그 사용자의 job 이 아니면 0 을 돌려준다. (예전에는 -1 과 비교해서 아무 사용자나 남의 job 을 다룰 수 있었다.)
+            if (matchId <= 0) {
                 String returnJson = null;
                 returnJson = "{\"Result\":\"failed\", \"Message\":\"Not exist userId and jobId\"}";
                 response.getOutputStream().write(returnJson.getBytes());

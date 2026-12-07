@@ -35,8 +35,8 @@ public class Main {
         }
 
         findIfsMover();
-        // serviceEmptyTrash = Executors.newSingleThreadScheduledExecutor();
-        // serviceEmptyTrash.scheduleAtFixedRate(new DeleteConfigFile(), 0, 1, TimeUnit.DAYS);
+        serviceEmptyTrash = Executors.newSingleThreadScheduledExecutor();
+        serviceEmptyTrash.scheduleAtFixedRate(new DeleteConfigFile(), 10, 10, TimeUnit.MINUTES);
 
         logger.info("ifsmoverRest Start ...");
         GW gw = new GW();

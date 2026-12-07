@@ -66,7 +66,8 @@ public class Rerun extends MoverRequest {
             jsonRerun = dataRerun.getJsonRerun();
 
             long matchId = Utils.getDBInstance().getUserMatchJob(userId, jobId);
-            if (matchId == -1) {
+            // getUserMatchJob 은 그 사용자의 job 이 아니면 0 을 돌려준다. (예전에는 -1 과 비교해서 아무 사용자나 남의 job 을 다룰 수 있었다.)
+            if (matchId <= 0) {
                 logger.error("Not exist userId and jobId");
                 setReturnJaonError("Not exist userId and jobId", false);
                 return;
@@ -152,13 +153,13 @@ public class Rerun extends MoverRequest {
         logger.info("Source.mountpoint : {}", jsonRerun.getSource().getMountPoint());
         logger.info("Source.endpoint : {}", jsonRerun.getSource().getEndPoint());
         logger.info("Source.access : {}", jsonRerun.getSource().getAccess());
-        logger.info("Source.secret : {}", jsonRerun.getSource().getSecret());
+        logger.info("Source.secret : {}", jsonRerun.getSource().getSecret() == null ? null : "****");
         logger.info("Source.bucket : {}", jsonRerun.getSource().getBucket());
         logger.info("Source.prefix : {}", jsonRerun.getSource().getPrefix());
         logger.info("Source.move_size : {}", jsonRerun.getSource().getMoveSize());
         logger.info("target.endpoint : {}", jsonRerun.getTarget().getEndPoint());
         logger.info("target.access : {}", jsonRerun.getTarget().getAccess());
-        logger.info("target.secret : {}", jsonRerun.getTarget().getSecret());
+        logger.info("target.secret : {}", jsonRerun.getTarget().getSecret() == null ? null : "****");
         logger.info("target.bucket : {}", jsonRerun.getTarget().getBucket());
         logger.info("target.prefix : {}", jsonRerun.getTarget().getPrefix());
     }
