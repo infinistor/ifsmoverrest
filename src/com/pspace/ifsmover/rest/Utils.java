@@ -15,6 +15,7 @@ import org.slf4j.LoggerFactory;
 
 import com.pspace.ifsmover.rest.db.DBManager;
 import com.pspace.ifsmover.rest.db.MariaDB;
+import com.pspace.ifsmover.rest.db.PostgreSQL;
 import com.pspace.ifsmover.rest.db.Sqlite;
 
 public class Utils {
@@ -25,6 +26,8 @@ public class Utils {
 		if (dbManager == null) {
 			if (RestConfig.getInstance().getDBRepository().equalsIgnoreCase(RestConfig.MARIADB)) {
 				dbManager = MariaDB.getInstance();
+			} else if (RestConfig.getInstance().getDBRepository().equalsIgnoreCase(RestConfig.POSTGRESQL)) {
+				dbManager = PostgreSQL.getInstance();
 			} else if (RestConfig.getInstance().getDBRepository().equalsIgnoreCase(RestConfig.SQLITEDB)) {
 				dbManager = Sqlite.getInstance();
 			} else {

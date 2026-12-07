@@ -42,6 +42,7 @@ public class RestConfig {
     private static final String DB_PASSWORD = "db_password";
     private static final String DB_POOL_SIZE = "db_pool_size";
     public static final String MARIADB = "mariadb";
+    public static final String POSTGRESQL = "postgresql";
     public static final String SQLITEDB = "sqlite";
 
     private static final String LOG_CONFIG_MUST_CONTAIN = "config file must contain: ";
@@ -93,6 +94,11 @@ public class RestConfig {
         }
     }
 
+    // 접속 정보(db_host 등)가 필요한 DB 인지. sqlite 는 파일이라 필요 없다.
+    private static boolean isServerDb(String dbRepository) {
+        return dbRepository.equalsIgnoreCase(MARIADB) || dbRepository.equalsIgnoreCase(POSTGRESQL);
+    }
+
     public void configure() throws URISyntaxException {
         String endpoint = properties.getProperty(ENDPOINT);
 		String secureEndpoint = properties.getProperty(SECURE_ENDPOINT);
@@ -133,7 +139,7 @@ public class RestConfig {
                 throw new IllegalArgumentException(LOG_CONFIG_MUST_CONTAIN + DB_HOST);
             }
         } else {
-            if (dbRepository.equalsIgnoreCase(MARIADB)) {
+            if (isServerDb(dbRepository)) {
                 if (dbHost == null) {
                     throw new IllegalArgumentException(LOG_CONFIG_MUST_CONTAIN + DB_HOST);
                 }
@@ -146,7 +152,7 @@ public class RestConfig {
                 throw new IllegalArgumentException(LOG_CONFIG_MUST_CONTAIN + DB_NAME);
             }
         } else {
-            if (dbRepository.equalsIgnoreCase(MARIADB)) {
+            if (isServerDb(dbRepository)) {
                 if (database == null) {
                     throw new IllegalArgumentException(LOG_CONFIG_MUST_CONTAIN + DB_NAME);
                 }
@@ -159,7 +165,7 @@ public class RestConfig {
                 throw new IllegalArgumentException(LOG_CONFIG_MUST_CONTAIN + DB_PORT);
             }
         } else {
-            if (dbRepository.equalsIgnoreCase(MARIADB)) {
+            if (isServerDb(dbRepository)) {
                 if (dbPort == null) {
                     throw new IllegalArgumentException(LOG_CONFIG_MUST_CONTAIN + DB_PORT);
                 }
@@ -172,7 +178,7 @@ public class RestConfig {
                 throw new IllegalArgumentException(LOG_CONFIG_MUST_CONTAIN + DB_USER);
             }
         } else {
-            if (dbRepository.equalsIgnoreCase(MARIADB)) {
+            if (isServerDb(dbRepository)) {
                 if (dbUser == null) {
                     throw new IllegalArgumentException(LOG_CONFIG_MUST_CONTAIN + DB_USER);
                 }
@@ -185,7 +191,7 @@ public class RestConfig {
                 throw new IllegalArgumentException(LOG_CONFIG_MUST_CONTAIN + DB_PASSWORD);
             }
         } else {
-            if (dbRepository.equalsIgnoreCase(MARIADB)) {
+            if (isServerDb(dbRepository)) {
                 if (dbPass == null) {
                     throw new IllegalArgumentException(LOG_CONFIG_MUST_CONTAIN + DB_PASSWORD);
                 }
@@ -200,7 +206,7 @@ public class RestConfig {
                 this.dbPoolSize = Integer.parseInt(dbPoolSize);
             }
         } else {
-            if (dbRepository.equalsIgnoreCase(MARIADB)) {
+            if (isServerDb(dbRepository)) {
                 if (dbPoolSize == null) {
                     throw new IllegalArgumentException(LOG_CONFIG_MUST_CONTAIN + DB_POOL_SIZE);
                 } else {
