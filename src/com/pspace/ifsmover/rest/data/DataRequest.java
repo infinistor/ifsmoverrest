@@ -14,6 +14,7 @@ import java.io.IOException;
 import java.io.InputStream;
 
 import com.google.common.base.Strings;
+import com.pspace.ifsmover.rest.ConfFiles;
 import com.pspace.ifsmover.rest.PrintStack;
 import com.pspace.ifsmover.rest.exception.ErrCode;
 import com.pspace.ifsmover.rest.exception.RestException;
@@ -39,7 +40,8 @@ public abstract class DataRequest {
 			throw new RestException(ErrCode.INTERNAL_SERVER_ERROR);
 		}
 
-		logger.info(ret);
+		// 요청 본문에는 S3 secret 이 있다. 로그에는 가려서 남긴다.
+		logger.info(ConfFiles.maskSecrets(ret));
 		
 		if (Strings.isNullOrEmpty(ret)) {
 			logger.warn(ErrCode.INVALID_ARGUMENT.getMessage());

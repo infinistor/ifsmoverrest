@@ -14,11 +14,12 @@ import java.io.BufferedReader;
 import java.io.File;
 import java.io.FileNotFoundException;
 import java.io.FileReader;
-import java.io.FileWriter;
+import java.io.Writer;
 import java.io.IOException;
 import java.util.Map;
 import java.util.UUID;
 
+import com.pspace.ifsmover.rest.ConfFiles;
 import com.pspace.ifsmover.rest.RestConfig;
 import com.pspace.ifsmover.rest.S3Config;
 import com.pspace.ifsmover.rest.Utils;
@@ -206,7 +207,7 @@ public class Start extends MoverRequest {
                 fullPath = path + "/" + fileName;
             }
 
-            FileWriter fileWriter = new FileWriter(fullPath, false);
+            Writer fileWriter = ConfFiles.ownerOnlyWriter(fullPath);
             if (jsonStart.getSource().getMountPoint() == null) {
                 fileWriter.write("mountpoint=\n");
             } else {
@@ -259,7 +260,7 @@ public class Start extends MoverRequest {
                 fullPath = path + "/" + fileName;
             }
 
-            FileWriter fileWriter = new FileWriter(fullPath, false);
+            Writer fileWriter = ConfFiles.ownerOnlyWriter(fullPath);
             if (jsonStart.getTarget().getEndPoint() == null) {
                 fileWriter.write("endpoint=\n");
             } else {

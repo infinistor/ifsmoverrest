@@ -11,11 +11,12 @@
 package com.pspace.ifsmover.rest.api;
 
 import java.io.File;
-import java.io.FileWriter;
+import java.io.Writer;
 import java.io.IOException;
 import java.util.Map;
 import java.util.UUID;
 
+import com.pspace.ifsmover.rest.ConfFiles;
 import com.pspace.ifsmover.rest.RestConfig;
 import com.pspace.ifsmover.rest.S3Config;
 import com.pspace.ifsmover.rest.Utils;
@@ -173,7 +174,7 @@ public class Rerun extends MoverRequest {
             } else {
                 fullPath = path + "/" + fileName;
             }
-            FileWriter fileWriter = new FileWriter(fullPath, false);
+            Writer fileWriter = ConfFiles.ownerOnlyWriter(fullPath);
             if (jsonRerun.getSource().getMountPoint() == null) {
                 fileWriter.write("mountpoint=\n");
             } else {
@@ -225,7 +226,7 @@ public class Rerun extends MoverRequest {
             } else {
                 fullPath = path + "/" + fileName;
             }
-            FileWriter fileWriter = new FileWriter(fullPath, false);
+            Writer fileWriter = ConfFiles.ownerOnlyWriter(fullPath);
             if (jsonRerun.getTarget().getEndPoint() == null) {
                 fileWriter.write("endpoint=\n");
             } else {
