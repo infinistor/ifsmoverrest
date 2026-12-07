@@ -6,13 +6,19 @@
 * [IfsMover](https://github.com/infinistor/ifsmover)를 구동하기 위한 REST Server.
 
 ### 전제 조건
-* [IfsMover-0.2.6+](https://github.com/infinistor/ifsmover/releases) 설치되어 있어야 합니다.
+* [IfsMover](https://github.com/infinistor/ifsmover)가 설치되어 있어야 합니다. 같은 시기의 버전을 같이 배포하세요.
+  * ifsmoverRest는 Start한 job을 JOB 테이블의 request_id로 찾습니다. 예전 IfsMover(request_id를 쓰지 않음)와도 동작하지만 `.jobId` 파일로만 찾습니다.
+* ifsmoverRest와 IfsMover는 같은 DB를 씁니다. 두 conf 파일의 db 설정이 같아야 합니다.
 
 
 ### API
 * UserId는 임의의 문자열입니다. 
 * ifsmoverRest의 모든 동작은 UserId로 구분됩니다.
 * UserId는 사용자가 관리합니다.
+* Stop, Rerun, Remove는 그 UserId로 Start한 job에만 됩니다. 다른 UserId이면 `"Message":"Not exist userId and jobId"`로 실패합니다.
+* URL의 JobId는 숫자여야 합니다. 숫자가 아니면 HTTP 400입니다.
+* DB 오류는 HTTP 500으로 답합니다("job 없음"과 구분됩니다).
+* 요청의 Secret은 로그(요청 본문 포함)에 `****`로 남습니다.
 
 #### Check
 type, source, target 정보에 대한 검사 결과를 리턴합니다.
@@ -58,6 +64,8 @@ curl -H "Content-Type:application/json" "http://localhost:7123/api/Check" -d "{\
 
 #### Start
 ifsmover를 실행합니다. -check 옵션으로 먼저 수행한 후에 에러가 없으면 job을 수행하고 그렇지 않으면 failed를 리턴합니다.
+* ifs_mover가 job을 만들 때까지 최대 60초 기다립니다. 그 안에 만들어지지 않으면 failed를 리턴하고, Message에 request_id를 넣습니다(늦게 만들어진 job은 JOB 테이블의 request_id로 찾을 수 있습니다).
+* ifs_mover에 넘기는 설정 파일(source-`uuid`, target-`uuid`, S3 키가 들어 있음)은 주인만 읽을 수 있게(600) 만들고, job이 만들어지면 바로 지웁니다. Rerun이 만든 파일은 1시간이 지나면 지웁니다(10분마다 확인).
 
 * URL : /api/Start
 * Request
@@ -245,6 +253,38 @@ curl "http://localhost:7123/api/Status/1234?SrcBucket=bucket1&DstBucket=bucket2"
 
 ### 구동 환경
 * JDK 11+
+* DB : MariaDB 10.5+, PostgreSQL 10+, SQLite(jar에 포함) 중 하나. IfsMover와 같은 DB.
+
+## conf 파일
+* 위치 : `-Dconfigure=`로 준 파일 (없으면 /usr/local/pspace/etc/moverrest/ifsmoverRest.conf)
+
+| 키 | 설명 |
+|---|---|
+| endpoint | http 주소. 예: `http://0.0.0.0:7123` |
+| secure-endpoint | https 주소. 쓰지 않으면 비워 둡니다 |
+| keystore-path | https 인증서(.jks) 위치 |
+| keystore-password | 인증서 암호 |
+| jettyMaxIdleTimeout | (선택) 연결 유휴 시간 ms, 기본 30000 |
+| ifsmover-path | IfsMover(ifs_mover)가 설치된 디렉터리. Start한 job의 설정 파일도 여기에 만들고, sqlite DB 파일(ifs-mover.db)도 여기 것을 씁니다 |
+| db_repository | `mariadb`, `postgresql`, `sqlite` 중 하나. IfsMover와 같아야 합니다 |
+| db_host, db_port, db_name, db_user, db_password, db_pool_size | mariadb·postgresql 일 때 DB 접속 정보. IfsMover와 같아야 합니다 |
+
+* 값 뒤에 공백이나 주석을 붙이면 값의 일부가 됩니다. 주석은 `#`으로 시작하는 줄에만 씁니다.
+
+```sh
+endpoint=http://0.0.0.0:7123
+secure-endpoint=
+keystore-path=
+keystore-password=
+ifsmover-path=/usr/local/pspace/bin/ifsmover
+db_repository=postgresql
+db_host=127.0.0.1
+db_port=5432
+db_name=ifsmover
+db_user=ifsmover
+db_password=password
+db_pool_size=5
+```
 
 
 ## How to Get Started
@@ -285,20 +325,7 @@ curl "http://localhost:7123/api/Status/1234?SrcBucket=bucket1&DstBucket=bucket2"
  
 * 실행시킬 위치/etc/ifsmoverRest.conf에 ifsmoverRest 설정 정보를 입력합니다.
 
-```bash
-endpoint=http://0.0.0.0:7123   // ifsmoverRest Server가 사용할 http port number
-secure-endpoint=https://0.0.0.0:7333    // ifsmverRest Server가 사용할 https port number
-keystore-path=  // 인증서 위치, ** 인증서는 .jks만 지원합니다.
-keystore-passwords= // 인증서 암호
-ifsmover_path=/usr/local/pspace/bin/ifsmover-0.2.6  // ifsmover가 설지된 디렉토리
-db_repository=mariadb   // [sqlite, mariadb] *주의 ifsmover와 설정이 같아야 합니다.
-db_host=    // mariadb 시, host ip
-db_name=    // mariadb 시, database name
-db_port=    // mariadb 시, port
-db_user=    // mariadb 시, user name
-db_password=    // mariadb 시, user passwords
-db_pool_size=5  // mariadb 시, connection pool size
-```
+* 설정 항목은 본 문서의 "conf 파일"을 참고하세요.
 
 * ifsmoverRest.sh를 실행합니다. <br>
 <kbd>./ifsmoverRest.sh</kbd>
@@ -325,13 +352,7 @@ db_pool_size=5  // mariadb 시, connection pool size
 
 * /usr/local/pspace/bin/ifsmoverRest/etc/ifsmoverRest.conf에 ifsmoverRest 설정 정보를 입력합니다.
 
-```bash
-endpoint=http://0.0.0.0:7123   // ifsmoverRest Server가 사용할 http port number
-secure-endpoint=https://0.0.0.0:7333    // ifsmverRest Server가 사용할 https port number
-keystore-path=  // 인증서 위치, ** 인증서는 .jks만 지원합니다.
-keystore-passwords= // 인증서 암호
-ifsmover_path=/usr/local/pspace/bin/ifsmover-0.2.6  // ifsmover가 설지된 디렉토리
-```
+* 설정 항목은 본 문서의 "conf 파일"을 참고하세요.
 
 * ifsmoverRest.sh를 실행합니다. <br>
 <kbd>./ifsmoverRest.sh</kbd>
