@@ -31,6 +31,13 @@ public class MariaDB implements DBManager {
     private static HikariConfig config = new HikariConfig();
 	private static HikariDataSource ds;
     
+    // 접속과 응답 대기에 상한을 둔다. socketTimeout 이 0(드라이버 기본값)이면 응답 없는 연결을
+    // 끝없이 기다린다. 그러면 Hikari 의 연결 추가 스레드(1개)가 멈추고, 기존 연결이 maxLifetime 으로
+    // 모두 빠진 뒤에는 풀이 비어 재시작 전까지 회복하지 못한다.
+    // 상한이 있으면 에러로 끝나고 Hikari 가 다시 시도한다.
+    private static final int CONNECT_TIMEOUT_MS = 10000;
+    private static final int SOCKET_TIMEOUT_MS = 60000;
+
     private static final String CREATE_DATABASE = "CREATE DATABASE IF NOT EXISTS ";
     private static final String CREATE_USER_MATCH_JOB_TABLE =
 			"CREATE TABLE IF NOT EXISTS `UserMatchJob` (\n"
@@ -131,7 +138,8 @@ public class MariaDB implements DBManager {
     public void init(String dbUrl, String dbPort, String dbName, String userName, String passwd, int poolSize)
             throws Exception {
         // TODO Auto-generated method stub
-        String jdbcUrl = "jdbc:mariadb://" + dbUrl + ":" + dbPort + "/" + dbName + "?createDatabaseIfNotExist=true&useUnicode=true&characterEncoding=utf8";
+        String jdbcUrl = "jdbc:mariadb://" + dbUrl + ":" + dbPort + "/" + dbName + "?createDatabaseIfNotExist=true&useUnicode=true&characterEncoding=utf8"
+                + "&connectTimeout=" + CONNECT_TIMEOUT_MS + "&socketTimeout=" + SOCKET_TIMEOUT_MS;
 
 		config.setJdbcUrl(jdbcUrl);
 		config.setUsername(userName);
