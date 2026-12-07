@@ -287,6 +287,15 @@ db_pool_size=5
 ```
 
 
+## 버전 확인
+```sh
+# java -jar lib/ifsmoverRest.jar --version
+ifsmoverRest 0.2.0 (commit 0d0cd74, built 2026-12-07T19:30:00+09:00)
+```
+* `-v` 도 같습니다. 시작할 때 로그에도 같은 줄을 남깁니다.
+* 버전은 pom.xml 의 `<version>` 입니다. 배포할 때 이 값을 올립니다.
+* commit 은 빌드한 git 커밋입니다. 커밋하지 않은 변경이 있는 채로 빌드하면 `-dirty` 가 붙습니다. git 저장소가 아닌 곳에서 빌드하면 `unknown` 입니다.
+
 ## How to Get Started
 <kbd>git clone https://github.com/infinistor/ifsmoverrest.git</kbd>
 

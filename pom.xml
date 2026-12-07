@@ -2,7 +2,7 @@
 	<modelVersion>4.0.0</modelVersion>
 	<groupId>com.pspace.ifsmover.rest</groupId>
 	<artifactId>ifsmover-rest</artifactId>
-	<version>1.0.0</version>
+	<version>0.2.0</version>
 	<packaging>jar</packaging>
 	<name>ifsmover-rest</name>
 	
@@ -114,10 +114,42 @@
 				<directory>src</directory>
 				<excludes>
 					<exclude>**/*.java</exclude>
+					<exclude>**/version.properties</exclude>
 				</excludes>
+			</resource>
+			<!-- version.properties 에만 pom 의 version 과 git 커밋·빌드 시각을 넣는다(logback xml 의 ${...} 는 건드리지 않게). -->
+			<resource>
+				<directory>src</directory>
+				<includes>
+					<include>**/version.properties</include>
+				</includes>
+				<filtering>true</filtering>
 			</resource>
 		</resources>
 		<plugins>
+			<plugin>
+				<groupId>pl.project13.maven</groupId>
+				<artifactId>git-commit-id-plugin</artifactId>
+				<version>4.9.10</version>
+				<executions>
+					<execution>
+						<goals>
+							<goal>revision</goal>
+						</goals>
+					</execution>
+				</executions>
+				<configuration>
+					<dotGitDirectory>${project.basedir}/.git</dotGitDirectory>
+					<!-- git 저장소가 아닌 곳(압축 소스)에서도 빌드는 되게 한다. 그때 커밋은 unknown 으로 나온다. -->
+					<failOnNoGitDirectory>false</failOnNoGitDirectory>
+					<dateFormat>yyyy-MM-dd'T'HH:mm:ssXXX</dateFormat>
+					<includeOnlyProperties>
+						<includeOnlyProperty>^git.commit.id.abbrev$</includeOnlyProperty>
+						<includeOnlyProperty>^git.dirty$</includeOnlyProperty>
+						<includeOnlyProperty>^git.build.time$</includeOnlyProperty>
+					</includeOnlyProperties>
+				</configuration>
+			</plugin>
 			<plugin>
 				<artifactId>maven-compiler-plugin</artifactId>
 				<version>3.8.1</version>

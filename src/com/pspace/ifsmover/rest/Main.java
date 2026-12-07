@@ -22,23 +22,21 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 public class Main {
-    private final static String VERSION = "0.1.6";
 
     private static ScheduledExecutorService serviceEmptyTrash = null;
     private static final Logger logger = LoggerFactory.getLogger(Main.class);
     public static void main(String[] args) throws Exception {
-        if (args.length == 1) {
-            if (args[0].equals("-v")) {
-                System.out.println("ifsmoverRest version : " + VERSION);
-                System.exit(0);
-            }
+        // java -jar ifsmoverRest.jar --version (예전 -v 도 받는다)
+        if (args.length == 1 && (args[0].equals("--version") || args[0].equals("-v"))) {
+            System.out.println(Version.line());
+            System.exit(0);
         }
 
         findIfsMover();
         serviceEmptyTrash = Executors.newSingleThreadScheduledExecutor();
         serviceEmptyTrash.scheduleAtFixedRate(new DeleteConfigFile(), 10, 10, TimeUnit.MINUTES);
 
-        logger.info("ifsmoverRest Start ...");
+        logger.info("ifsmoverRest Start ... {}", Version.line());
         GW gw = new GW();
         try {
             gw.init();
