@@ -285,10 +285,12 @@ public class Start extends MoverRequest {
     // - 새 ifs_mover 는 JOB.request_id 에 uuid 를 넣는다. DB 에서 찾는다.
     // - 옛 ifs_mover 는 .jobId<uuid> 파일만 쓴다. 파일도 같이 본다.
     // ifs_mover 가 행을 만들기 전에 죽으면 끝없이 기다리지 않도록 제한 시간을 둔다.
+    // DB 조회가 실패해도 포기하지 않고 계속 다시 본다. 새 DB 라 JOB 테이블이 아직 없거나(ifs_mover 가 곧 만든다)
+    // DB 가 잠깐 끊긴 경우도 실패하기 때문이다. 옛 ifs_mover(request_id 열 없음)면 계속 실패하고 파일로 찾는다.
     private String waitJobId(String uuid) throws IOException {
         File file = new File(RestConfig.getInstance().getPath() + "/.jobId" + uuid);
         long deadline = System.currentTimeMillis() + JOB_ID_WAIT_MS;
-        boolean dbLookupFailed = false;
+        String lastDbError = null;
 
         while (true) {
             String jobId = readJobIdFile(file);
@@ -296,21 +298,23 @@ public class Start extends MoverRequest {
                 return jobId;
             }
 
-            if (!dbLookupFailed) {
-                try {
-                    jobId = Utils.getDBInstance().findJobIdByRequestId(uuid);
-                    if (jobId != null) {
-                        removeJobIdFileWhenWritten(file);
-                        return jobId;
-                    }
-                } catch (Exception e) {
-                    // JOB 에 request_id 열이 없으면(옛 ifs_mover) 파일만 기다린다.
-                    logger.warn("can't find job by request_id({}), wait for job id file only : {}", uuid, e.getMessage());
-                    dbLookupFailed = true;
+            try {
+                jobId = Utils.getDBInstance().findJobIdByRequestId(uuid);
+                if (jobId != null) {
+                    removeJobIdFileWhenWritten(file);
+                    return jobId;
                 }
+            } catch (Exception e) {
+                if (lastDbError == null) {
+                    logger.warn("can't find job by request_id({}) yet, keep trying with job id file : {}", uuid, e.getMessage());
+                }
+                lastDbError = e.getMessage();
             }
 
             if (System.currentTimeMillis() >= deadline) {
+                if (lastDbError != null) {
+                    logger.error("last error of finding job by request_id({}) : {}", uuid, lastDbError);
+                }
                 return null;
             }
             sleep(JOB_ID_POLL_MS);
