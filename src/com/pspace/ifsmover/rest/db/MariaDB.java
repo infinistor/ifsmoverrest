@@ -192,6 +192,20 @@ public class MariaDB implements DBManager {
     }
 
     @Override
+    public String findJobIdByRequestId(String requestId) throws Exception {
+        try (Connection conn = ds.getConnection();
+             PreparedStatement pstmt = conn.prepareStatement(SQL_GET_JOB_ID_BY_REQUEST_ID)) {
+            pstmt.setString(1, requestId);
+            try (ResultSet rs = pstmt.executeQuery()) {
+                if (rs.next()) {
+                    return String.valueOf(rs.getLong(1));
+                }
+            }
+        }
+        return null;
+    }
+
+    @Override
     public void insertUserMatchJob(String userId, String jobId) {
         // TODO Auto-generated method stub
         String sql = SQL_INSERT_USERMATCHJOB;

@@ -162,6 +162,26 @@ public class Sqlite implements DBManager {
     }
 
 	@Override
+    public String findJobIdByRequestId(String requestId) throws Exception {
+        Connection con = getReadConnection();
+        if (con == null) {
+            throw new SQLException("can't open sqlite db");
+        }
+
+        try (PreparedStatement pstmt = con.prepareStatement(SQL_GET_JOB_ID_BY_REQUEST_ID)) {
+            pstmt.setString(1, requestId);
+            try (ResultSet rs = pstmt.executeQuery()) {
+                if (rs.next()) {
+                    return String.valueOf(rs.getLong(1));
+                }
+            }
+        } finally {
+            con.close();
+        }
+        return null;
+    }
+
+	@Override
     public void insertUserMatchJob(String userId, String jobId) {
         Connection con = null;
 		con = getConnection();

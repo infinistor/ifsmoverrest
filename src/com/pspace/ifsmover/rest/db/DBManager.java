@@ -38,6 +38,8 @@ public interface DBManager {
     public static final String MATCH_TABLE_COLUMN_MATCH_ID = "match_id";
 
     public static final String SQL_GET_JOB_INFO = "SELECT job_state, job_type, error_desc FROM JOB WHERE job_id = ";
+    // request_id 는 Start 가 요청마다 만든 uuid 다. ifs_mover 가 JOB 행을 만들 때 넣는다.
+    public static final String SQL_GET_JOB_ID_BY_REQUEST_ID = "SELECT job_id FROM JOB WHERE request_id = ? ORDER BY job_id DESC LIMIT 1";
     public static final String SQL_INSERT_USERMATCHJOB = "INSERT INTO UserMatchJob(user_id, job_id) VALUES(?, ?)";
     public static final String SQL_GET_USERMATCHJOB = "SELECT match_id FROM UserMatchJob WHERE user_id='";
     public static final String SQL_GET_USERMATCHJOB_JOBID = "' and job_id='";
@@ -55,6 +57,8 @@ public interface DBManager {
     
     public void init(String dbUrl, String dbPort, String dbName, String userName, String passwd,  int poolSize) throws Exception;
     public Map<String, Object> getJobInfo(String jobId);
+    // 아직 행이 없으면 null. JOB 에 request_id 열이 없는 등(옛 ifs_mover) 조회 자체가 실패하면 예외를 던진다.
+    public String findJobIdByRequestId(String requestId) throws Exception;
     public void insertUserMatchJob(String userId, String jobId);
     public int getUserMatchJob(String userId, String jobId);
     public void deleteUserMatchJob(long matchId);

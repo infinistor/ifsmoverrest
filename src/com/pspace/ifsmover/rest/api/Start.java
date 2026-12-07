@@ -12,6 +12,7 @@ package com.pspace.ifsmover.rest.api;
 
 import java.io.BufferedReader;
 import java.io.File;
+import java.io.FileNotFoundException;
 import java.io.FileReader;
 import java.io.FileWriter;
 import java.io.IOException;
@@ -42,6 +43,10 @@ public class Start extends MoverRequest {
     private static final Logger logger = LoggerFactory.getLogger(Start.class);
     private JsonStart jsonStart = null;
     private String command = null;
+
+    private static final long JOB_ID_WAIT_MS = 60000;
+    private static final long JOB_ID_POLL_MS = 100;
+    private static final long JOB_ID_FILE_CLEANUP_MS = 2000;
 
     public Start(HttpServletRequest request, HttpServletResponse response) {
         super(request, response);
@@ -128,9 +133,14 @@ public class Start extends MoverRequest {
             File file = new File(RestConfig.getInstance().getPath());
             Process process = Runtime.getRuntime().exec(command, null, file);
             
-            // deleteJobIdFile();
-            String jobId = getJobIdFromFile(uuid);
-            logger.info("JobId : {}", jobId);
+            String jobId = waitJobId(uuid);
+            if (jobId == null) {
+                // ifs_mover 가 시작하지 못했거나 제한 시간 안에 JOB 행을 만들지 못했다. 늦게라도 만들어지면 request_id 로 찾을 수 있다.
+                logger.error("ifs_mover did not create a job within {} ms (request_id : {})", JOB_ID_WAIT_MS, uuid);
+                setReturnJaonError("ifs_mover did not create a job (request_id : " + uuid + ")", true);
+                return;
+            }
+            logger.info("JobId : {}, request_id : {}", jobId, uuid);
 
             Map<String, Object> info = null;
             info = Utils.getDBInstance().getJobInfo(jobId);
@@ -271,25 +281,80 @@ public class Start extends MoverRequest {
         }
     }
 
-    // private void deleteJobIdFile() {
-    //     File file = new File(RestConfig.getInstance().getPath() + "/.jobId");
-    //     if (file.exists()) {
-    //         file.delete();
-    //     }
-    // }
-
-    private String getJobIdFromFile(String uuid) throws IOException {
+    // ifs_mover 가 JOB 행을 만들 때까지 기다려 job_id 를 얻는다.
+    // - 새 ifs_mover 는 JOB.request_id 에 uuid 를 넣는다. DB 에서 찾는다.
+    // - 옛 ifs_mover 는 .jobId<uuid> 파일만 쓴다. 파일도 같이 본다.
+    // ifs_mover 가 행을 만들기 전에 죽으면 끝없이 기다리지 않도록 제한 시간을 둔다.
+    private String waitJobId(String uuid) throws IOException {
         File file = new File(RestConfig.getInstance().getPath() + "/.jobId" + uuid);
-        while (!file.exists()) {
-            try {
-                Thread.sleep(100);
-            } catch (InterruptedException e) {
-                throw new IOException(e);
+        long deadline = System.currentTimeMillis() + JOB_ID_WAIT_MS;
+        boolean dbLookupFailed = false;
+
+        while (true) {
+            String jobId = readJobIdFile(file);
+            if (jobId != null) {
+                return jobId;
             }
+
+            if (!dbLookupFailed) {
+                try {
+                    jobId = Utils.getDBInstance().findJobIdByRequestId(uuid);
+                    if (jobId != null) {
+                        removeJobIdFileWhenWritten(file);
+                        return jobId;
+                    }
+                } catch (Exception e) {
+                    // JOB 에 request_id 열이 없으면(옛 ifs_mover) 파일만 기다린다.
+                    logger.warn("can't find job by request_id({}), wait for job id file only : {}", uuid, e.getMessage());
+                    dbLookupFailed = true;
+                }
+            }
+
+            if (System.currentTimeMillis() >= deadline) {
+                return null;
+            }
+            sleep(JOB_ID_POLL_MS);
         }
-        BufferedReader br = new BufferedReader(new FileReader(file));
-        String jobId = br.readLine();
+    }
+
+    // 파일이 있고 숫자 job_id 가 다 써져 있을 때만 읽고 지운다. 옛 ifs_mover 는 파일을 만든 뒤 내용을 쓰므로 빈 파일일 수 있다.
+    private String readJobIdFile(File file) throws IOException {
+        if (!file.exists()) {
+            return null;
+        }
+
+        String line;
+        try (BufferedReader br = new BufferedReader(new FileReader(file))) {
+            line = br.readLine();
+        } catch (FileNotFoundException e) {
+            return null;
+        }
+
+        if (line == null || !line.trim().matches("[0-9]+")) {
+            return null;
+        }
         file.delete();
-        return jobId;
+        return line.trim();
+    }
+
+    // DB 로 먼저 찾았을 때, ifs_mover 가 INSERT 직후 쓰는 .jobId 파일이 남지 않게 잠깐 기다렸다 지운다.
+    private void removeJobIdFileWhenWritten(File file) throws IOException {
+        long deadline = System.currentTimeMillis() + JOB_ID_FILE_CLEANUP_MS;
+        while (System.currentTimeMillis() < deadline) {
+            if (file.exists()) {
+                file.delete();
+                return;
+            }
+            sleep(JOB_ID_POLL_MS);
+        }
+    }
+
+    private void sleep(long ms) throws IOException {
+        try {
+            Thread.sleep(ms);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IOException(e);
+        }
     }
 }
