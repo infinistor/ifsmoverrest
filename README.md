@@ -316,28 +316,40 @@ ifsmoverRest 0.2.0 (commit 0d0cd74, built 2026-12-07T19:30:00+09:00)
 
 ## How to Use (빌드한 경우)
 
-* ifsmoverRest를 실행시키기 위하여 필요한 파일은 4개입니다.
- * target/ifsmoverRest.jar - 소스 빌드 후, 생성된 실행 파일	
- * script/ifsmoverRest.sh - ifsmoverRest.jar를 실행시켜 주는 스크립트
- * script/ifsmoverRest.conf - ifsmoverRest.jar의 config 파일
- * script/ifsmoverRestLog.xml - log 관련 설정
+* 설치 디렉터리(아래 `<설치 디렉터리>`, 예: /usr/local/pspace/bin/ifsmoverRest)를 정하고 아래처럼 복사합니다.
 
-* 4개의 파일을 실행시킬 위치에 복사합니다.
- * target/ifsmoverRest.jar -> 실행시킬 위치/lib/ifsmoverRest.jar
- * script/ifsmoverRest.sh -> 실행시킬 위치/lib/ifsmoverRest.sh
- * script/ifsmoverRest.conf -> 실행시킬 위치/etc/ifsmoverRest.conf
- * script/ifsmoverRestLog.xml -> 실행시킬 위치/etc/ifsmoverRestLog.xml
+| 소스 | 설치 위치 |
+|---|---|
+| target/ifsmoverRest.jar | `<설치 디렉터리>`/lib/ifsmoverRest.jar |
+| src/com/pspace/ifsmover/rest/script/start.sh | `<설치 디렉터리>`/start.sh |
+| src/com/pspace/ifsmover/rest/script/stop.sh | `<설치 디렉터리>`/stop.sh |
+| src/com/pspace/ifsmover/rest/script/ifsmoverRest.conf | `<설치 디렉터리>`/etc/ifsmoverRest.conf |
+| src/com/pspace/ifsmover/rest/script/ifsmoverRestLog.xml | `<설치 디렉터리>`/etc/ifsmoverRestLog.xml |
 
-* ifsmoverRest.sh의 실행 권한을 확인합니다.
- * ifsmoverRest.sh의 실행 권한이 없는 경우 실행권한을 부여합니다. <br>
- <kbd>chmod +x ifsmoverRest.sh</kbd>
- 
-* 실행시킬 위치/etc/ifsmoverRest.conf에 ifsmoverRest 설정 정보를 입력합니다.
+```bash
+# cd <설치 디렉터리>
+# mkdir -p etc lib log
+# chmod +x start.sh stop.sh
+```
 
-* 설정 항목은 본 문서의 "conf 파일"을 참고하세요.
+* etc/ifsmoverRest.conf에 설정을 입력합니다. 설정 항목은 본 문서의 "conf 파일"을 참고하세요.
 
-* ifsmoverRest.sh를 실행합니다. <br>
-<kbd>./ifsmoverRest.sh</kbd>
+* 시작과 정지
+
+```bash
+# ./start.sh          # 어느 디렉터리에서 실행해도 됩니다. 예: /usr/local/pspace/bin/ifsmoverRest/start.sh
+ifsmoverRest started (pid 12345)
+# ./stop.sh
+ifsmoverRest stopped (pid 12345)
+```
+
+* start.sh·stop.sh 는 자기가 있는 디렉터리를 기준으로 etc/, lib/, log/ 를 찾습니다. 설치 디렉터리를 옮겨도 스크립트를 고칠 필요가 없습니다.
+* 로그는 `<설치 디렉터리>`/log/ 에 남습니다(ifsmoverRest.log, 콘솔 출력은 console.log). ifsmoverRestLog.xml 의 로그 위치는 start.sh 가 넘기는 값을 쓰고, start.sh 없이 띄우면 /var/log/infinistor/moverrest 입니다.
+* 프로세스 번호는 `<설치 디렉터리>`/ifsmoverRest.pid 에 남습니다. 이미 떠 있으면 start.sh 는 다시 띄우지 않습니다.
+* 포트를 이미 쓰고 있는 등으로 시작하지 못하면 start.sh 가 실패로 끝나고 log/console.log 에 원인을 남깁니다.
+* stop.sh 는 30초 동안 끝나기를 기다리고, 그래도 남아 있으면 강제로 끝냅니다. ifsmoverRest 가 띄운 ifs_mover job 은 따로 도는 프로세스라 멈추지 않습니다.
+* JVM 옵션은 `JAVA_OPTS` 로 줍니다. 예: `JAVA_OPTS="-Xmx1g" ./start.sh`
+* script/ifsmoverRest.sh 는 /usr/local/pspace 아래 고정 경로를 쓰는 예전 스크립트입니다.
 
 
 ## How to Use (배포판의 경우)

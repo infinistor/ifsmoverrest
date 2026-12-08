@@ -1,0 +1,2 @@
+# 셸 스크립트는 Linux 에서 실행하므로 Windows 에서 받아도 LF 로 둔다(CRLF 면 /bin/sh^M 오류가 난다).
+*.sh text eol=lf

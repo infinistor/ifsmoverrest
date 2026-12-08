@@ -2,8 +2,8 @@
 <!-- 30초마다 설정 파일의 변경을 확인한다. 파일이 변경되면 다시 로딩한다 -->
 <configuration scan="true" scanPeriod="30 seconds">
 
-    <!--로그 파일 저장 위치-->
-    <property name="IFSMOVER_REST_LOGS_PATH" value="/var/log/infinistor/moverrest"/>
+    <!--로그 파일 저장 위치. start.sh 로 띄우면 설치 디렉터리의 log/ (-Difsmoverrest.log.dir), 아니면 /var/log/infinistor/moverrest -->
+    <property name="IFSMOVER_REST_LOGS_PATH" value="${ifsmoverrest.log.dir:-/var/log/infinistor/moverrest}"/>
 
     <appender name="console" class="ch.qos.logback.core.ConsoleAppender">
         <encoder>
