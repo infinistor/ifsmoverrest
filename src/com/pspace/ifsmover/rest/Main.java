@@ -38,17 +38,27 @@ public class Main {
 
         logger.info("ifsmoverRest Start ... {}", Version.line());
         GW gw = new GW();
+        int exitCode = 0;
         try {
             gw.init();
             gw.start();
             gw.join();
-        } catch (IllegalStateException e) {
-            PrintStack.logging(logger, e);
         } catch (Exception e) {
+            // 포트를 이미 쓰고 있는 등 시작하지 못한 경우다.
             PrintStack.logging(logger, e);
+            System.err.println("ifsmoverRest failed : " + e);
+            exitCode = 1;
         } finally {
-            gw.stop();
+            try {
+                gw.stop();
+            } catch (Exception e) {
+                PrintStack.logging(logger, e);
+            }
+            serviceEmptyTrash.shutdownNow();
         }
+        // 예전에는 여기서 main 만 끝나고, 설정 파일 정리 스케줄러 스레드 때문에 JVM 이 포트도 열지 않은 채 남아 있었다.
+        logger.info("ifsmoverRest exit ({})", exitCode);
+        System.exit(exitCode);
     }
 
     private static void findIfsMover() {
