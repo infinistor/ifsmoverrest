@@ -344,7 +344,7 @@ ifsmoverRest stopped (pid 12345)
 ```
 
 * start.sh·stop.sh 는 자기가 있는 디렉터리를 기준으로 etc/, lib/, log/ 를 찾습니다. 설치 디렉터리를 옮겨도 스크립트를 고칠 필요가 없습니다.
-* 로그는 `<설치 디렉터리>`/log/ 에 남습니다(ifsmoverRest.log, 콘솔 출력은 console.log). ifsmoverRestLog.xml 의 로그 위치는 start.sh 가 넘기는 값을 쓰고, start.sh 없이 띄우면 /var/log/infinistor/moverrest 입니다.
+* 로그는 `<설치 디렉터리>`/log/ 에 남습니다(ifsmoverRest.log, 콘솔 출력은 console.log). console.log 에는 기동 실패·JVM 오류만 남고, 띄울 때 10MB 를 넘었으면 console.log.1 로 넘기고 새로 씁니다(앞의 console.log.1 은 지워집니다). ifsmoverRestLog.xml 의 로그 위치는 start.sh 가 넘기는 값을 쓰고, start.sh 없이 띄우면 /var/log/infinistor/moverrest 입니다.
 * 프로세스 번호는 `<설치 디렉터리>`/ifsmoverRest.pid 에 남습니다. 이미 떠 있으면 start.sh 는 다시 띄우지 않습니다.
 * 포트를 이미 쓰고 있는 등으로 시작하지 못하면 start.sh 가 실패로 끝나고 log/console.log 에 원인을 남깁니다.
 * stop.sh 는 30초 동안 끝나기를 기다리고, 그래도 남아 있으면 강제로 끝냅니다. ifsmoverRest 가 띄운 ifs_mover job 은 따로 도는 프로세스라 멈추지 않습니다.

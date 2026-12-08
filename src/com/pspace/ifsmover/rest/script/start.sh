@@ -6,6 +6,8 @@
 #   etc/ifsmoverRestLog.xml   로그 설정
 #   lib/ifsmoverRest.jar      실행 파일
 #   log/                      로그 (ifsmoverRest.log, console.log)
+#                             console.log 는 띄울 때 10MB 를 넘었으면 console.log.1 로 넘기고 새로 쓴다.
+#                             돌고 있는 동안에는 기동 실패·JVM 오류 말고는 쓰이지 않는다(로그는 ifsmoverRest.log).
 #   ifsmoverRest.pid          실행 중인 프로세스 번호 (stop.sh 가 읽는다)
 #
 # JVM 옵션은 JAVA_OPTS 로 준다. 예) JAVA_OPTS="-Xmx1g" ./start.sh
@@ -35,12 +37,19 @@ for f in etc/ifsmoverRest.conf etc/ifsmoverRestLog.xml lib/ifsmoverRest.jar; do
 done
 mkdir -p log
 
+# console.log 가 끝없이 커지지 않게 한다. 앞의 console.log.1 은 지워진다.
+CONSOLE_LOG="$BASE/log/console.log"
+CONSOLE_LOG_MAX=10485760
+if [ -f "$CONSOLE_LOG" ] && [ "$(wc -c < "$CONSOLE_LOG")" -gt $CONSOLE_LOG_MAX ]; then
+    mv -f "$CONSOLE_LOG" "$CONSOLE_LOG.1"
+fi
+
 # ifsmoverrest.log.dir : ifsmoverRestLog.xml 이 로그 디렉터리로 쓴다(xml 에 값을 적었으면 그 값이 우선).
 nohup java $JAVA_OPTS \
     -Dconfigure="$BASE/etc/ifsmoverRest.conf" \
     -Dlogback.configurationFile="$BASE/etc/ifsmoverRestLog.xml" \
     -Difsmoverrest.log.dir="$BASE/log" \
-    -jar "$JAR" >> "$BASE/log/console.log" 2>&1 &
+    -jar "$JAR" >> "$CONSOLE_LOG" 2>&1 &
 echo $! > "$PID_FILE"
 
 # 설정 오류·포트 충돌이면 바로 죽는다. 잠깐 기다려 살아 있는지 본다.
