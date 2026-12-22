@@ -13,6 +13,9 @@ package com.pspace.ifsmover.rest.handler;
 import static com.google.common.base.Preconditions.checkArgument;
 import static java.util.Objects.requireNonNull;
 
+import java.net.InetAddress;
+import java.net.UnknownHostException;
+
 import com.pspace.ifsmover.rest.RestConfig;
 import com.pspace.ifsmover.rest.Utils;
 
@@ -40,6 +43,10 @@ public class GW {
 		if (RestConfig.getInstance().getEndpoint() != null) {
 			checkArgument(RestConfig.getInstance().getEndpoint().getPath().isEmpty(),
 					"endpoint path must be empty, was: %s",	RestConfig.getInstance().getEndpoint().getPath());
+			if (!isLoopback(RestConfig.getInstance().getEndpoint().getHost())) {
+				logger.warn("endpoint {} accepts plain HTTP from other hosts. X-Api-Key and S3 keys are sent unencrypted. Use secure-endpoint and a firewall.",
+						RestConfig.getInstance().getEndpoint());
+			}
 		}
 		
 		if (RestConfig.getInstance().getSecureEndpoint() != null) {
@@ -49,10 +56,6 @@ public class GW {
 			requireNonNull(RestConfig.getInstance().getKeystorePath(), "Must provide keyStorePath with HTTPS endpoint");
 			requireNonNull(RestConfig.getInstance().getKeystorePassword(), "Must provide keyStorePassword with HTTPS endpoint");
             logger.info("keystorePath: {}", RestConfig.getInstance().getKeystorePath());
-            logger.info("keystorePassword: {}", RestConfig.getInstance().getKeystorePassword());
-            if (RestConfig.getInstance().getKeystorePassword() == null) {
-                logger.info("null");
-            }
 		}
 
         ExecutorThreadPool pool = new ExecutorThreadPool((int)10);
@@ -104,6 +107,14 @@ public class GW {
         } catch (Exception e) {
             logger.error(e.getMessage());
             System.exit(-1);
+        }
+    }
+
+    private static boolean isLoopback(String host) {
+        try {
+            return host != null && InetAddress.getByName(host).isLoopbackAddress();
+        } catch (UnknownHostException e) {
+            return false;
         }
     }
 

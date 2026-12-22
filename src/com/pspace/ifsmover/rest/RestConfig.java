@@ -18,6 +18,15 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.net.URI;
 import java.net.URISyntaxException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.InvalidPathException;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.security.MessageDigest;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 import java.util.Properties;
 
 import com.google.common.base.Strings;
@@ -30,6 +39,9 @@ public class RestConfig {
     private static final String CONFIG_FILE = "/usr/local/pspace/etc/moverrest/ifsmoverRest.conf";
     private static final String ENDPOINT = "endpoint";
     private static final String SECURE_ENDPOINT = "secure-endpoint";
+    private static final String API_KEY = "api-key";
+    private static final int API_KEY_MIN_LENGTH = 32;
+    private static final String ALLOWED_FILE_ROOTS = "allowed-file-roots";
     private static final String KEYSTORE_PATH = "keystore-path";
     private static final String KEYSTORE_PASSWORD = "keystore-password";
     private static final String JETTY_MAX_IDLE_TIMEOUT = "jettyMaxIdleTimeout";
@@ -51,6 +63,8 @@ public class RestConfig {
     private static final Logger logger = LoggerFactory.getLogger(RestConfig.class);
     private URI endpoint;
 	private URI secureEndpoint;
+    private byte[] apiKey;
+    private List<Path> allowedFileRoots;
     private String keystorePath;
     private String keystorePassword;
     private long jettyMaxIdleTimeout;
@@ -116,6 +130,9 @@ public class RestConfig {
 		if (!Strings.isNullOrEmpty(secureEndpoint)) {
 			this.secureEndpoint = requireNonNull(new URI(secureEndpoint));
 		}
+
+        this.apiKey = parseApiKey(properties.getProperty(API_KEY));
+        this.allowedFileRoots = parseAllowedFileRoots(properties.getProperty(ALLOWED_FILE_ROOTS));
 
         this.keystorePath = properties.getProperty(KEYSTORE_PATH);
 		this.keystorePassword = properties.getProperty(KEYSTORE_PASSWORD);
@@ -218,6 +235,54 @@ public class RestConfig {
         if (dbRepository == null) {
             dbRepository = MARIADB;
         }
+    }
+
+    // 키가 없으면 누구나 이관 작업을 시작할 수 있다. 빠뜨린 채 뜨지 않도록 기동을 거부한다.
+    private static byte[] parseApiKey(String value) {
+        if (Strings.isNullOrEmpty(value)) {
+            throw new IllegalArgumentException(LOG_CONFIG_MUST_CONTAIN + API_KEY);
+        }
+        // 값 뒤에 붙은 공백처럼 헤더로 보낼 수 없는 글자가 있으면 모든 요청이 401 이 된다. 원인을 알 수 있게 여기서 알린다.
+        if (value.length() < API_KEY_MIN_LENGTH || !value.chars().allMatch(c -> c > 0x20 && c < 0x7f)) {
+            throw new IllegalArgumentException(API_KEY + " must be at least " + API_KEY_MIN_LENGTH
+                    + " printable ASCII characters without spaces");
+        }
+        return value.getBytes(StandardCharsets.US_ASCII);
+    }
+
+    // 비어 있으면 빈 목록이고, file 원본을 모두 거부한다. 틀린 항목은 조용히 넘기지 않고 기동을 거부한다.
+    private static List<Path> parseAllowedFileRoots(String value) {
+        List<Path> roots = new ArrayList<>();
+        for (String item : Strings.nullToEmpty(value).split(",")) {
+            String root = item.trim();
+            if (root.isEmpty()) {
+                continue;
+            }
+            try {
+                Path path = Paths.get(root);
+                if (!path.isAbsolute()) {
+                    throw new IllegalArgumentException(ALLOWED_FILE_ROOTS + " must be absolute path : " + root);
+                }
+                path = path.toRealPath();
+                if (!Files.isDirectory(path)) {
+                    throw new IllegalArgumentException(ALLOWED_FILE_ROOTS + " is not directory : " + root);
+                }
+                roots.add(path);
+            } catch (IOException | InvalidPathException e) {
+                throw new IllegalArgumentException(ALLOWED_FILE_ROOTS + " can't be used : " + root, e);
+            }
+        }
+        return Collections.unmodifiableList(roots);
+    }
+
+    /** 요청이 보낸 키가 맞는지. 어디까지 맞았는지 응답 시간으로 드러나지 않게 비교한다. */
+    public boolean isValidApiKey(String key) {
+        return key != null && MessageDigest.isEqual(apiKey, key.getBytes(StandardCharsets.UTF_8));
+    }
+
+    /** file 원본으로 쓸 수 있는 디렉터리(심볼릭 링크를 푼 실제 경로). 비어 있으면 file 원본을 받지 않는다. */
+    public List<Path> getAllowedFileRoots() {
+        return allowedFileRoots;
     }
 
     public URI getEndpoint() {

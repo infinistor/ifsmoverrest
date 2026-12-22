@@ -11,9 +11,17 @@
 package com.pspace.ifsmover.rest.repository;
 
 import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.InvalidPathException;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 
 import com.google.common.base.Strings;
+import com.pspace.ifsmover.rest.RestConfig;
 import com.pspace.ifsmover.rest.S3Config;
+import com.pspace.ifsmover.rest.exception.ErrCode;
+import com.pspace.ifsmover.rest.exception.RestException;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -43,14 +51,10 @@ public class IfsFile implements Repository {
     }
 
     @Override
-    public int check() {
-        if (Strings.isNullOrEmpty(config.getPrefix())) {
-            path = config.getMountPoint();
-        } else {
-            path = config.getMountPoint() + config.getPrefix();
-        }
-        
-			
+    public int check() throws RestException {
+        path = moverPath(config.getMountPoint(), config.getPrefix());
+        checkAllowed(path);
+
         File dir = new File(path);
         if (dir.exists()) {
             if (!dir.isDirectory()) {
@@ -65,5 +69,65 @@ public class IfsFile implements Repository {
         }
         return NO_ERROR;
     }
-    
+
+    // ifs_mover 가 실제로 읽는 경로. ifs_mover 의 Config.configure() 와 같은 규칙이어야 한다.
+    // 그냥 이어 붙이면 여기서 검사한 경로(/data + 2 = /data2)와 ifs_mover 가 읽는 경로(/data/2)가 달라진다.
+    static String moverPath(String mountPoint, String prefix) {
+        String mount = Strings.nullToEmpty(mountPoint);
+        if (!mount.isEmpty() && !mount.endsWith("/")) {
+            mount += "/";
+        }
+        String sub = Strings.nullToEmpty(prefix);
+        for (int i = 0; i < 2 && sub.startsWith("/"); i++) {
+            sub = sub.substring(1);
+        }
+        if (sub.endsWith("/")) {
+            sub = sub.substring(0, sub.length() - 1);
+        }
+        return mount + sub;
+    }
+
+    // allowed-file-roots 안의 경로만 받는다. 거부할 때는 그 경로가 있는지 없는지 드러나지 않게 늘 같은 답을 한다.
+    private static void checkAllowed(String path) throws RestException {
+        if (!isAllowed(path)) {
+            logger.warn("source path is not in allowed-file-roots : {}", path);
+            throw new RestException(ErrCode.SOURCE_PATH_NOT_ALLOWED);
+        }
+    }
+
+    private static boolean isAllowed(String path) {
+        // ifs_mover 는 경로의 \ 를 / 로 바꿔 읽는다. Linux 에서는 이름에 쓸 수 있는 글자라 검사한 경로와 읽는 경로가 달라진다.
+        if (File.separatorChar == '/' && path.indexOf('\\') >= 0) {
+            return false;
+        }
+        try {
+            Path real = Paths.get(path);
+            // 상대 경로는 ifs_mover 와 이 프로그램의 실행 디렉터리가 달라 다른 곳을 가리킨다.
+            if (!real.isAbsolute()) {
+                return false;
+            }
+            for (Path name : real) {
+                if (name.toString().equals("..")) {
+                    return false;
+                }
+            }
+            // 심볼릭 링크를 풀어서 비교한다. 없는 경로는 있는 상위 디렉터리로 판단한다.
+            while (!Files.exists(real)) {
+                real = real.getParent();
+                if (real == null) {
+                    return false;
+                }
+            }
+            real = real.toRealPath();
+            for (Path root : RestConfig.getInstance().getAllowedFileRoots()) {
+                // Path.startsWith 는 디렉터리 이름 단위로 비교한다(/data 는 /data2 를 통과시키지 않는다).
+                if (real.startsWith(root)) {
+                    return true;
+                }
+            }
+            return false;
+        } catch (IOException | InvalidPathException e) {
+            return false;
+        }
+    }
 }

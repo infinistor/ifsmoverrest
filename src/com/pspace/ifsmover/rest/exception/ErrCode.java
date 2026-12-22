@@ -18,6 +18,8 @@ public enum ErrCode {
     SERVER_ERROR(HttpServletResponse.SC_INTERNAL_SERVER_ERROR, "Internal Server Error"),
     BAD_REQUEST(HttpServletResponse.SC_BAD_REQUEST, "Bad Request"),
     INVALID_ARGUMENT(HttpServletResponse.SC_BAD_REQUEST, "Bad Request"),
+    UNAUTHORIZED(HttpServletResponse.SC_UNAUTHORIZED, "Valid X-Api-Key header is required"),
+    SOURCE_PATH_NOT_ALLOWED(HttpServletResponse.SC_FORBIDDEN, "source path is not allowed"),
     NOT_IMPLEMENTED(HttpServletResponse.SC_NOT_IMPLEMENTED,
             "A header you provided implies functionality that is not" +
             " implemented."),

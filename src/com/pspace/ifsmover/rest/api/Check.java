@@ -55,6 +55,14 @@ public class Check extends MoverRequest {
             }
             
             jsonCheck = dataCheck.getJsonCheck();
+            if (jsonCheck == null || jsonCheck.getType() == null || jsonCheck.getSource() == null || jsonCheck.getTarget() == null) {
+                throw new RestException(ErrCode.BAD_REQUEST);
+            }
+            rejectControlChars(jsonCheck.getSource().getMountPoint(), jsonCheck.getSource().getEndPoint(),
+                    jsonCheck.getSource().getAccess(), jsonCheck.getSource().getSecret(), jsonCheck.getSource().getBucket(),
+                    jsonCheck.getSource().getPrefix(), jsonCheck.getSource().getMoveSize(),
+                    jsonCheck.getTarget().getEndPoint(), jsonCheck.getTarget().getAccess(), jsonCheck.getTarget().getSecret(),
+                    jsonCheck.getTarget().getBucket(), jsonCheck.getTarget().getPrefix());
     
             if (jsonCheck.getType().equalsIgnoreCase(Repository.SWIFT)) {
                 throw new RestException(ErrCode.NOT_IMPLEMENTED);

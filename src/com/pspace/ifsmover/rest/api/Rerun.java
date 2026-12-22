@@ -65,6 +65,14 @@ public class Rerun extends MoverRequest {
             }
 
             jsonRerun = dataRerun.getJsonRerun();
+            if (jsonRerun == null || jsonRerun.getSource() == null || jsonRerun.getTarget() == null) {
+                throw new RestException(ErrCode.BAD_REQUEST);
+            }
+            rejectControlChars(jsonRerun.getSource().getMountPoint(), jsonRerun.getSource().getEndPoint(),
+                    jsonRerun.getSource().getAccess(), jsonRerun.getSource().getSecret(), jsonRerun.getSource().getBucket(),
+                    jsonRerun.getSource().getPrefix(), jsonRerun.getSource().getMoveSize(),
+                    jsonRerun.getTarget().getEndPoint(), jsonRerun.getTarget().getAccess(), jsonRerun.getTarget().getSecret(),
+                    jsonRerun.getTarget().getBucket(), jsonRerun.getTarget().getPrefix());
 
             long matchId = Utils.getDBInstance().getUserMatchJob(userId, jobId);
             // getUserMatchJob 은 그 사용자의 job 이 아니면 0 을 돌려준다. (예전에는 -1 과 비교해서 아무 사용자나 남의 job 을 다룰 수 있었다.)
@@ -175,41 +183,13 @@ public class Rerun extends MoverRequest {
                 fullPath = path + "/" + fileName;
             }
             Writer fileWriter = ConfFiles.ownerOnlyWriter(fullPath);
-            if (jsonRerun.getSource().getMountPoint() == null) {
-                fileWriter.write("mountpoint=\n");
-            } else {
-                fileWriter.write("mountpoint=" + jsonRerun.getSource().getMountPoint() + "\n");
-            }
-            if (jsonRerun.getSource().getEndPoint() == null) {
-                fileWriter.write("endpoint=\n");
-            } else {
-                fileWriter.write("endpoint=" + jsonRerun.getSource().getEndPoint() + "\n");
-            }
-            if (jsonRerun.getSource().getAccess() == null) {
-                fileWriter.write("access=\n");
-            } else {
-                fileWriter.write("access=" + jsonRerun.getSource().getAccess() + "\n");
-            }
-            if (jsonRerun.getSource().getSecret() == null) {
-                fileWriter.write("secret=\n");
-            } else {
-                fileWriter.write("secret=" + jsonRerun.getSource().getSecret() + "\n");
-            }
-            if (jsonRerun.getSource().getBucket() == null) {
-                fileWriter.write("bucket=\n");
-            } else {
-                fileWriter.write("bucket=" + jsonRerun.getSource().getBucket() + "\n");
-            }
-            if (jsonRerun.getSource().getPrefix() == null) {
-                fileWriter.write("prefix=\n");
-            } else {
-                fileWriter.write("prefix=" + jsonRerun.getSource().getPrefix() + "\n");
-            }
-            if (jsonRerun.getSource().getMoveSize() == null) {
-                fileWriter.write("move_size=\n");
-            } else {
-                fileWriter.write("move_size=" + jsonRerun.getSource().getMoveSize() + "\n");
-            }
+            ConfFiles.writeProperty(fileWriter, "mountpoint", jsonRerun.getSource().getMountPoint());
+            ConfFiles.writeProperty(fileWriter, "endpoint", jsonRerun.getSource().getEndPoint());
+            ConfFiles.writeProperty(fileWriter, "access", jsonRerun.getSource().getAccess());
+            ConfFiles.writeProperty(fileWriter, "secret", jsonRerun.getSource().getSecret());
+            ConfFiles.writeProperty(fileWriter, "bucket", jsonRerun.getSource().getBucket());
+            ConfFiles.writeProperty(fileWriter, "prefix", jsonRerun.getSource().getPrefix());
+            ConfFiles.writeProperty(fileWriter, "move_size", jsonRerun.getSource().getMoveSize());
             
             fileWriter.close();
         } catch (IOException e) {
@@ -227,31 +207,11 @@ public class Rerun extends MoverRequest {
                 fullPath = path + "/" + fileName;
             }
             Writer fileWriter = ConfFiles.ownerOnlyWriter(fullPath);
-            if (jsonRerun.getTarget().getEndPoint() == null) {
-                fileWriter.write("endpoint=\n");
-            } else {
-                fileWriter.write("endpoint=" + jsonRerun.getTarget().getEndPoint() + "\n");
-            }
-            if (jsonRerun.getTarget().getAccess() == null) {
-                fileWriter.write("access=\n");
-            } else {
-                fileWriter.write("access=" + jsonRerun.getTarget().getAccess() + "\n");
-            }
-            if (jsonRerun.getTarget().getSecret() == null) {
-                fileWriter.write("secret=\n");
-            } else {
-                fileWriter.write("secret=" + jsonRerun.getTarget().getSecret() + "\n");
-            }
-            if (jsonRerun.getTarget().getBucket() == null) {
-                fileWriter.write("bucket=\n");
-            } else {
-                fileWriter.write("bucket=" + jsonRerun.getTarget().getBucket() + "\n");
-            }
-            if (jsonRerun.getTarget().getPrefix() == null) {
-                fileWriter.write("prefix=\n");
-            } else {
-                fileWriter.write("prefix=" + jsonRerun.getTarget().getPrefix() + "\n");
-            }
+            ConfFiles.writeProperty(fileWriter, "endpoint", jsonRerun.getTarget().getEndPoint());
+            ConfFiles.writeProperty(fileWriter, "access", jsonRerun.getTarget().getAccess());
+            ConfFiles.writeProperty(fileWriter, "secret", jsonRerun.getTarget().getSecret());
+            ConfFiles.writeProperty(fileWriter, "bucket", jsonRerun.getTarget().getBucket());
+            ConfFiles.writeProperty(fileWriter, "prefix", jsonRerun.getTarget().getPrefix());
 
             fileWriter.close();
         } catch (IOException e) {

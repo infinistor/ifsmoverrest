@@ -1,5 +1,7 @@
 # IfsMoverRest
 
+> **보안 안내**: 0.2.0 이하(V0.1.5 포함)에는 인증 없이 이관 작업을 시작할 수 있는 취약점이 있습니다. **0.2.1 이상으로 올리세요.** 올리는 방법은 [0.2.0 이하에서 올릴 때](#020-이하에서-올릴-때)에 있습니다.
+
 ## 개요
 
 ### 용도
@@ -12,6 +14,9 @@
 
 
 ### API
+* 모든 요청에 `X-Api-Key` 헤더가 있어야 합니다. 값은 conf 파일의 `api-key`입니다. 없거나 틀리면 HTTP 401입니다. 아래 예시의 `$API_KEY`는 이 키입니다.
+* Type이 `file`이면 conf 파일의 `allowed-file-roots` 아래 디렉터리만 원본으로 쓸 수 있습니다. 그 밖의 경로, `..`이 든 경로, (Linux에서) `\`가 든 경로는 HTTP 403입니다.
+* Source·Target 값에 줄바꿈 같은 제어 문자가 있으면 HTTP 400입니다.
 * UserId는 임의의 문자열입니다. 
 * ifsmoverRest의 모든 동작은 UserId로 구분됩니다.
 * UserId는 사용자가 관리합니다.
@@ -59,7 +64,7 @@ type, source, target 정보에 대한 검사 결과를 리턴합니다.
 
 * Test
 ``` bash
-curl -H "Content-Type:application/json" "http://localhost:7123/api/Check" -d "{\"Type\":\"s3\", \"Source\":{\"Mountpoint\":null, \"Endpoint\":\"http://localhost:8080\", \"Access\":\"your_access_key\", \"Secret\":\"your_secret_key\", \"Bucket\":\"mover-test-source\", \"Prefix\":null, \"Move_size\":null}, \"Target\":{\"Endpoint\":\"http://localhost:8080\", \"Access\":\"your_access_key\", \"Secret\":\"your_secret_key\", \"Bucket\":\"mover-test-target-01\", \"Prefix\":\"05-18-001\"}}"
+curl -H "X-Api-Key: $API_KEY" -H "Content-Type:application/json" "http://localhost:7123/api/Check" -d "{\"Type\":\"s3\", \"Source\":{\"Mountpoint\":null, \"Endpoint\":\"http://localhost:8080\", \"Access\":\"your_access_key\", \"Secret\":\"your_secret_key\", \"Bucket\":\"mover-test-source\", \"Prefix\":null, \"Move_size\":null}, \"Target\":{\"Endpoint\":\"http://localhost:8080\", \"Access\":\"your_access_key\", \"Secret\":\"your_secret_key\", \"Bucket\":\"mover-test-target-01\", \"Prefix\":\"05-18-001\"}}"
 ```
 
 #### Start
@@ -105,7 +110,7 @@ ifsmover를 실행합니다. -check 옵션으로 먼저 수행한 후에 에러�
 
 * Test
 ``` bash
-curl -H "Content-Type:application/json" "http://localhost:7123/api/Start" -d "{\"UserId\":\"1234\", \"Type\":\"s3\", \"Source\":{\"Mountpoint\":null, \"Endpoint\":\"http://localhost:8080\", \"Access\":\"your_access_key\", \"Secret\":\"your_secret_key\", \"Bucket\":\"mover-test-source\", \"Prefix\":null, \"Move_size\":null}, \"Target\":{\"Endpoint\":\"http://localhost:8080\", \"Access\":\"your_access_key\", \"Secret\":\"your_secret_key\", \"Bucket\":\"mover-test-target-01\", \"Prefix\":\"05-18-001\"}}"
+curl -H "X-Api-Key: $API_KEY" -H "Content-Type:application/json" "http://localhost:7123/api/Start" -d "{\"UserId\":\"1234\", \"Type\":\"s3\", \"Source\":{\"Mountpoint\":null, \"Endpoint\":\"http://localhost:8080\", \"Access\":\"your_access_key\", \"Secret\":\"your_secret_key\", \"Bucket\":\"mover-test-source\", \"Prefix\":null, \"Move_size\":null}, \"Target\":{\"Endpoint\":\"http://localhost:8080\", \"Access\":\"your_access_key\", \"Secret\":\"your_secret_key\", \"Bucket\":\"mover-test-target-01\", \"Prefix\":\"05-18-001\"}}"
 ```
 
 
@@ -124,7 +129,7 @@ UserId와 JobId에 해당하는 작업을 중지 시킵니다.
 
 * test
 ``` bash
-curl http://localhost:7123/api/Stop/1234/1
+curl -H "X-Api-Key: $API_KEY" http://localhost:7123/api/Stop/1234/1
 ```
 
 
@@ -166,7 +171,7 @@ UserId와 JobId에 해당하는 작업을 다시 수행합니다. JobId에 해�
 
 * Test
 ``` bash
-curl -H "Content-Type:application/json" "http://localhost:7123/api/Rerun/1234/1" -d "{\"Source\":{\"Mountpoint\":null, \"Endpoint\":\"http://localhost:8080\", \"Access\":\"your_access_key\", \"Secret\":\"your_secret_key\", \"Bucket\":\"mover-test-source\", \"Prefix\":null, \"Move_size\":null}, \"Target\":{\"Endpoint\":\"http://192.168.13.13:9090\", \"Access\":\"your_access_key\", \"Secret\":\"your_secret_key\", \"Bucket\":\"mover-test-target-01\", \"Prefix\":\"05-18-001\"}}"
+curl -H "X-Api-Key: $API_KEY" -H "Content-Type:application/json" "http://localhost:7123/api/Rerun/1234/1" -d "{\"Source\":{\"Mountpoint\":null, \"Endpoint\":\"http://localhost:8080\", \"Access\":\"your_access_key\", \"Secret\":\"your_secret_key\", \"Bucket\":\"mover-test-source\", \"Prefix\":null, \"Move_size\":null}, \"Target\":{\"Endpoint\":\"http://localhost:9090\", \"Access\":\"your_access_key\", \"Secret\":\"your_secret_key\", \"Bucket\":\"mover-test-target-01\", \"Prefix\":\"05-18-001\"}}"
 ```
 
 
@@ -185,7 +190,7 @@ UserId와 JobId에 해당하는 작업을 삭제합니다. 진행 중인 작업�
 
 * Test
 ``` bash
-curl "http://localhost:7123/api/Remove/1234/1"
+curl -H "X-Api-Key: $API_KEY" "http://localhost:7123/api/Remove/1234/1"
 ```
 
 
@@ -236,19 +241,19 @@ UserId에 해당하는 모든 Job에 대한 진행 정보를 가져옵니다.
 
 * Test
 ``` bash // 1234 유저에 대한 모든 Job Status
-curl "http://localhost:7123/api/Status/1234"
+curl -H "X-Api-Key: $API_KEY" "http://localhost:7123/api/Status/1234"
 ```
 ``` bash // 1234 유저에 대한 JobId=4인 Job Status
-curl "http://localhost:7123/api/Status/1234?JobId=4"
+curl -H "X-Api-Key: $API_KEY" "http://localhost:7123/api/Status/1234?JobId=4"
 ```
 ``` bash // 1234 유저에 대한 SrcBucket=bucket인 Job Status
-curl "http://localhost:7123/api/Status/1234?SrcBucket=bucket"
+curl -H "X-Api-Key: $API_KEY" "http://localhost:7123/api/Status/1234?SrcBucket=bucket"
 ```
 ``` bash // 1234 유저에 대한 DstBucket=bucket인 Job Status
-curl "http://localhost:7123/api/Status/1234?DstBucket=bucket"
+curl -H "X-Api-Key: $API_KEY" "http://localhost:7123/api/Status/1234?DstBucket=bucket"
 ```
 ``` bash // 1234 유저에 대한 SrcBucket=bucket1, DstBucket=bucket2인 Job Status
-curl "http://localhost:7123/api/Status/1234?SrcBucket=bucket1&DstBucket=bucket2"
+curl -H "X-Api-Key: $API_KEY" "http://localhost:7123/api/Status/1234?SrcBucket=bucket1&DstBucket=bucket2"
 ```
 
 ### 구동 환경
@@ -260,10 +265,12 @@ curl "http://localhost:7123/api/Status/1234?SrcBucket=bucket1&DstBucket=bucket2"
 
 | 키 | 설명 |
 |---|---|
-| endpoint | http 주소. 예: `http://0.0.0.0:7123` |
-| secure-endpoint | https 주소. 쓰지 않으면 비워 둡니다 |
+| endpoint | http 주소. 예: `http://127.0.0.1:7123`(같은 서버에서만 호출) |
+| secure-endpoint | https 주소. 쓰지 않으면 비워 둡니다. 호출할 때는 인증서에 적힌 이름으로 접속해야 합니다(다르면 HTTP 400 `Invalid SNI`) |
 | keystore-path | https 인증서(.jks) 위치 |
 | keystore-password | 인증서 암호 |
+| api-key | (필수) 요청의 `X-Api-Key` 헤더로 받을 키. 공백 없는 ASCII 32자 이상. 없으면 기동하지 않습니다 |
+| allowed-file-roots | Type이 `file`인 원본으로 쓸 수 있는 디렉터리. 절대 경로, 쉼표로 구분. 비우면 file 원본을 모두 거부합니다. 없는 디렉터리를 적으면 기동하지 않습니다 |
 | jettyMaxIdleTimeout | (선택) 연결 유휴 시간 ms, 기본 30000 |
 | ifsmover-path | IfsMover(ifs_mover)가 설치된 디렉터리. Start한 job의 설정 파일도 여기에 만들고, sqlite DB 파일(ifs-mover.db)도 여기 것을 씁니다 |
 | db_repository | `mariadb`, `postgresql`, `sqlite` 중 하나. IfsMover와 같아야 합니다 |
@@ -272,10 +279,12 @@ curl "http://localhost:7123/api/Status/1234?SrcBucket=bucket1&DstBucket=bucket2"
 * 값 뒤에 공백이나 주석을 붙이면 값의 일부가 됩니다. 주석은 `#`으로 시작하는 줄에만 씁니다.
 
 ```sh
-endpoint=http://0.0.0.0:7123
+endpoint=http://127.0.0.1:7123
 secure-endpoint=
 keystore-path=
 keystore-password=
+api-key=<openssl rand -hex 32 로 만든 값>
+allowed-file-roots=
 ifsmover-path=/usr/local/pspace/bin/ifsmover
 db_repository=postgresql
 db_host=127.0.0.1
@@ -286,11 +295,26 @@ db_password=password
 db_pool_size=5
 ```
 
+## 보안
+ifsmoverRest는 서버의 파일과 S3 데이터를 요청에 적힌 S3로 보냅니다. 허가하지 않은 사람이 호출하지 못하게 해야 합니다.
+
+* **API 키** : `openssl rand -hex 32`로 만들어 `api-key`에 넣습니다. conf 파일은 주인만 읽게 합니다(`chmod 600 etc/ifsmoverRest.conf`). 키가 새면 바꾸고 재시작합니다.
+* **주소** : 기본값 `127.0.0.1`은 같은 서버에서만 호출할 수 있습니다. 다른 서버에서 호출하려면 https(`secure-endpoint`)를 쓰고, 방화벽으로 호출하는 서버만 접속하게 하세요. http로 열면 같은 망에서 API 키와 S3 키를 엿볼 수 있고, 시작할 때 로그에 경고를 남깁니다.
+* **파일 원본** : `allowed-file-roots`에는 옮길 데이터가 있는 디렉터리만 넣습니다. IfsMover는 그 안의 심볼릭 링크 파일이 가리키는 내용을 옮기고, 파일 이름의 `\`를 `/`로 바꿔 읽습니다. 그래서 허가하지 않은 사용자가 파일이나 링크를 만들 수 있는 디렉터리를 넣으면 바깥 파일이 나갈 수 있습니다.
+
+### 0.2.0 이하에서 올릴 때
+0.2.0 이하는 인증 없이 이관 작업을 시작할 수 있는 취약점이 있습니다. 0.2.1 이상으로 올리세요.
+
+1. conf 파일에 `api-key`를 넣습니다. 없으면 기동하지 않습니다.
+2. file 원본을 쓰면 `allowed-file-roots`를 넣습니다.
+3. ifsmoverRest를 올린 **다음에** 호출하는 프로그램이 `X-Api-Key` 헤더를 보내게 합니다. 0.2.0 이하는 받은 헤더를 로그에 그대로 남깁니다.
+4. `endpoint`는 쓰던 값이 그대로 유지됩니다. `0.0.0.0`이면 밖에 열어야 하는지 확인하세요.
+5. V0.1.5 이하에서 올리면 conf 파일의 위치도 확인합니다. V0.1.5는 실행한 디렉터리의 `etc/ifsmoverRest.conf`를 읽었습니다. 지금은 `start.sh`로 띄우면 설치 디렉터리의 `etc/ifsmoverRest.conf`를 읽고, 직접 띄우면서 `-Dconfigure`를 주지 않으면 `/usr/local/pspace/etc/moverrest/ifsmoverRest.conf`를 읽습니다.
 
 ## 버전 확인
 ```sh
 # java -jar lib/ifsmoverRest.jar --version
-ifsmoverRest 0.2.0 (commit 0d0cd74, built 2026-12-07T19:30:00+09:00)
+ifsmoverRest 0.2.1 (commit 0d0cd74, built 2026-12-07T19:30:00+09:00)
 ```
 * `-v` 도 같습니다. 시작할 때 로그에도 같은 줄을 남깁니다.
 * 버전은 pom.xml 의 `<version>` 입니다. 배포할 때 이 값을 올립니다.
@@ -363,7 +387,7 @@ ifsmoverRest stopped (pid 12345)
 # mkdir /usr/local/pspace
 # mkdir /usr/local/pspace/bin
 # cd /usr/local/pspace/bin
-# wget "https://github.com/infinistor/ifsmover/releases/download/v0.x.x/ifsmoverRest-0.x.x.tar.gz"
+# wget "https://github.com/infinistor/ifsmoverrest/releases/download/V0.x.x/ifsmoverRest-0.x.x.tar.gz"
 # tar -xvf ifsmoverRest-0.x.x.tar.gz
 # mv ifsmoverRest-0.x.x ifsmoverRest
 ```
@@ -373,7 +397,6 @@ ifsmoverRest stopped (pid 12345)
 
 * /usr/local/pspace/bin/ifsmoverRest/etc/ifsmoverRest.conf에 ifsmoverRest 설정 정보를 입력합니다.
 
-* 설정 항목은 본 문서의 "conf 파일"을 참고하세요.
+* 설정 항목은 본 문서의 "conf 파일"을 참고하세요. `api-key`를 넣지 않으면 기동하지 않습니다.
 
-* ifsmoverRest.sh를 실행합니다. <br>
-<kbd>./ifsmoverRest.sh</kbd>
+* 시작은 <kbd>./start.sh</kbd>, 정지는 <kbd>./stop.sh</kbd>입니다. 0.1.5 이하 배포판의 `ifsmoverRest.sh`는 들어 있지 않습니다.

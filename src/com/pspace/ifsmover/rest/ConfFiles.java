@@ -44,6 +44,26 @@ public final class ConfFiles {
         return Files.newBufferedWriter(path, StandardCharsets.UTF_8);
     }
 
+    /**
+     * 설정 파일에 key=value 한 줄을 쓴다. ifs_mover 는 java.util.Properties 로 읽으므로 그 형식에 맞춰 이스케이프한다.
+     * 그대로 쓰면 값 끝의 \ 가 다음 줄을 이어 붙이고, 줄바꿈이 다른 설정을 만들고, ASCII 가 아닌 글자는 깨진다.
+     */
+    public static void writeProperty(Writer writer, String key, String value) throws IOException {
+        StringBuilder line = new StringBuilder(key).append('=');
+        String v = value == null ? "" : value;
+        for (int i = 0; i < v.length(); i++) {
+            char c = v.charAt(i);
+            if (c == '\\' || (c == ' ' && i == 0)) {
+                line.append('\\').append(c);
+            } else if (c < 0x20 || c > 0x7e) {
+                line.append(String.format("\\u%04X", (int) c));
+            } else {
+                line.append(c);
+            }
+        }
+        writer.write(line.append('\n').toString());
+    }
+
     /** 로그에 남길 요청 본문. "Secret" 값은 **** 로 바꾼다. */
     public static String maskSecrets(String json) {
         if (json == null) {

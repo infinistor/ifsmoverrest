@@ -23,6 +23,7 @@ import javax.xml.stream.XMLStreamException;
 import javax.xml.stream.XMLStreamWriter;
 
 import com.google.common.base.Strings;
+import com.pspace.ifsmover.rest.RestConfig;
 import com.pspace.ifsmover.rest.api.Check;
 import com.pspace.ifsmover.rest.api.MoverRequest;
 import com.pspace.ifsmover.rest.api.Remove;
@@ -42,6 +43,7 @@ import jakarta.servlet.http.HttpServletResponse;
 
 public class GWHandler {
     private static final Logger logger = LoggerFactory.getLogger(GWHandler.class);
+	private static final String API_KEY_HEADER = "X-Api-Key";
 	private String moverPath;
     private final XMLOutputFactory xmlOutputFactory = XMLOutputFactory.newInstance();
     
@@ -50,6 +52,12 @@ public class GWHandler {
 		long startTime = System.currentTimeMillis();
 
 		String uri = request.getRequestURI();
+
+		// 모든 API 가 여기를 지난다. 키가 맞지 않으면 본문을 읽거나 다른 일을 하기 전에 끝낸다.
+		if (!RestConfig.getInstance().isValidApiKey(request.getHeader(API_KEY_HEADER))) {
+			logger.warn("rejected (invalid or missing {}) : {} {} from {}", API_KEY_HEADER, method, uri, request.getRemoteAddr());
+			throw new RestException(ErrCode.UNAUTHORIZED);
+		}
 
 		logger.info("request url : {}", request.getRequestURL());
 		logger.info("PREURI - {}", uri);
@@ -62,7 +70,7 @@ public class GWHandler {
 		}
 		for (String headerName : Collections.list(request.getHeaderNames())) {
 			for (String headerValue : Collections.list(request.getHeaders(headerName))) {
-				logger.info("header {} - {}", headerName, Strings.nullToEmpty(headerValue));
+				logger.info("header {} - {}", headerName, isSecretHeader(headerName) ? "****" : Strings.nullToEmpty(headerValue));
 			}
 		}
 
@@ -166,6 +174,10 @@ public class GWHandler {
 		xml.writeStartElement(elementName);
 		xml.writeCharacters(characters);
 		xml.writeEndElement();
+	}
+
+	private static boolean isSecretHeader(String name) {
+		return name.equalsIgnoreCase(API_KEY_HEADER) || name.equalsIgnoreCase("Authorization");
 	}
 
 	// job_id 는 숫자다. ifs_mover 명령 인자로도 들어가므로 다른 값은 받지 않는다.

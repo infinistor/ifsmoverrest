@@ -44,7 +44,7 @@ public class JdbcDBManager implements DBManager {
     public static final String SQLITE = "sqlite";
 
     // 접속·응답 대기에 상한을 둔다. socketTimeout 이 없으면 응답 없는 연결을 끝없이 기다리고, Hikari 의 연결 추가
-    // 스레드(1개)가 멈춰 풀이 비면 재시작 전까지 회복하지 못한다(hap5 사건). 이 프로그램의 질의는 모두 짧다.
+    // 스레드(1개)가 멈춰 풀이 비면 재시작 전까지 회복하지 못한다. 이 프로그램의 질의는 모두 짧다.
     private static final int CONNECT_TIMEOUT_SEC = 10;
     private static final int SOCKET_TIMEOUT_SEC = 60;
     private static final String SQLITE_FILE = "/ifs-mover.db";
@@ -295,7 +295,13 @@ public class JdbcDBManager implements DBManager {
     }
 
     // 값의 Java 타입을 DB 와 상관없이 맞춘다(SQLite 는 작은 정수를 Integer 로 돌려준다). 행이 없으면 null.
+    // params 의 첫 값은 user_id 다.
     private List<HashMap<String, Object>> statusQuery(String where, Object... params) {
+        // JOB 표는 ifs_mover 가 처음 job 을 만들 때 생긴다. 그 전에 조회하면 오류가 아니라 "job 없음"이어야 하므로,
+        // 이 사용자로 등록된 job 이 없으면 JOB 을 읽지 않는다.
+        if (queryOne("status", "SELECT 1 FROM UserMatchJob WHERE user_id = ? LIMIT 1", rs -> rs.getInt(1), params[0]) == null) {
+            return null;
+        }
         String sql = statusSql() + where;
         return withConnection("status", conn -> {
             List<HashMap<String, Object>> list = null;

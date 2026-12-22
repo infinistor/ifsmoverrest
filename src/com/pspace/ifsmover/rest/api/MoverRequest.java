@@ -12,12 +12,18 @@ package com.pspace.ifsmover.rest.api;
 
 import java.io.IOException;
 
+import com.pspace.ifsmover.rest.exception.ErrCode;
 import com.pspace.ifsmover.rest.exception.RestException;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
 public abstract class MoverRequest {
+    private static final Logger logger = LoggerFactory.getLogger(MoverRequest.class);
+
     protected HttpServletRequest request;
     protected HttpServletResponse response;
     protected String userId;
@@ -37,6 +43,16 @@ public abstract class MoverRequest {
         }
         response.getOutputStream().write(returnJson.getBytes());
         response.setStatus(HttpServletResponse.SC_OK);
+    }
+
+    // 줄바꿈 같은 제어 문자가 든 값은 받지 않는다. S3 주소·키·이름과 경로에 쓸 일이 없고, 설정 파일과 로그를 어지럽힌다.
+    protected static void rejectControlChars(String... values) throws RestException {
+        for (String value : values) {
+            if (value != null && value.chars().anyMatch(Character::isISOControl)) {
+                logger.warn("control character in request value");
+                throw new RestException(ErrCode.BAD_REQUEST);
+            }
+        }
     }
 
     public abstract void process() throws RestException;

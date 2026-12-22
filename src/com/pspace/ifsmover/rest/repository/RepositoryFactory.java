@@ -10,15 +10,20 @@
 */
 package com.pspace.ifsmover.rest.repository;
 
+import com.pspace.ifsmover.rest.exception.ErrCode;
+import com.pspace.ifsmover.rest.exception.RestException;
+
 public class RepositoryFactory {
-    public Repository getSourceRepository(String type) {
-        if (type.equalsIgnoreCase(Repository.IFS_FILE)) {
+    public Repository getSourceRepository(String type) throws RestException {
+        if (type == null) {
+            throw new RestException(ErrCode.BAD_REQUEST);
+        } else if (type.equalsIgnoreCase(Repository.IFS_FILE)) {
             return new IfsFile();
         } else if (type.equalsIgnoreCase(Repository.S3)) {
             return new IfsS3();
         }
 
-        return null;
+        throw new RestException(ErrCode.BAD_REQUEST);
     }
 
     public IfsS3 getTargetRepository(String jobId) {

@@ -2,7 +2,7 @@
 	<modelVersion>4.0.0</modelVersion>
 	<groupId>com.pspace.ifsmover.rest</groupId>
 	<artifactId>ifsmover-rest</artifactId>
-	<version>0.2.0</version>
+	<version>0.2.1</version>
 	<packaging>jar</packaging>
 	<name>ifsmover-rest</name>
 	

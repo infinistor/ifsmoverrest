@@ -67,6 +67,14 @@ public class Start extends MoverRequest {
             }
             
             jsonStart = dataStart.getJsonStart();
+            if (jsonStart == null || jsonStart.getType() == null || jsonStart.getSource() == null || jsonStart.getTarget() == null) {
+                throw new RestException(ErrCode.BAD_REQUEST);
+            }
+            rejectControlChars(jsonStart.getSource().getMountPoint(), jsonStart.getSource().getEndPoint(),
+                    jsonStart.getSource().getAccess(), jsonStart.getSource().getSecret(), jsonStart.getSource().getBucket(),
+                    jsonStart.getSource().getPrefix(), jsonStart.getSource().getMoveSize(),
+                    jsonStart.getTarget().getEndPoint(), jsonStart.getTarget().getAccess(), jsonStart.getTarget().getSecret(),
+                    jsonStart.getTarget().getBucket(), jsonStart.getTarget().getPrefix());
 
             if (jsonStart.getType().equalsIgnoreCase(Repository.SWIFT)) {
                 throw new RestException(ErrCode.NOT_IMPLEMENTED);
@@ -208,41 +216,13 @@ public class Start extends MoverRequest {
             }
 
             Writer fileWriter = ConfFiles.ownerOnlyWriter(fullPath);
-            if (jsonStart.getSource().getMountPoint() == null) {
-                fileWriter.write("mountpoint=\n");
-            } else {
-                fileWriter.write("mountpoint=" + jsonStart.getSource().getMountPoint() + "\n");
-            }
-            if (jsonStart.getSource().getEndPoint() == null) {
-                fileWriter.write("endpoint=\n");
-            } else {
-                fileWriter.write("endpoint=" + jsonStart.getSource().getEndPoint() + "\n");
-            }
-            if (jsonStart.getSource().getAccess() == null) {
-                fileWriter.write("access=\n");
-            } else {
-                fileWriter.write("access=" + jsonStart.getSource().getAccess() + "\n");
-            }
-            if (jsonStart.getSource().getSecret() == null) {
-                fileWriter.write("secret=\n");
-            } else {
-                fileWriter.write("secret=" + jsonStart.getSource().getSecret() + "\n");
-            }
-            if (jsonStart.getSource().getBucket() == null) {
-                fileWriter.write("bucket=\n");
-            } else {
-                fileWriter.write("bucket=" + jsonStart.getSource().getBucket() + "\n");
-            }
-            if (jsonStart.getSource().getPrefix() == null) {
-                fileWriter.write("prefix=\n");
-            } else {
-                fileWriter.write("prefix=" + jsonStart.getSource().getPrefix() + "\n");
-            }
-            if (jsonStart.getSource().getMoveSize() == null) {
-                fileWriter.write("part_size=\n");
-            } else {
-                fileWriter.write("part_size=" + jsonStart.getSource().getMoveSize() + "\n");
-            }
+            ConfFiles.writeProperty(fileWriter, "mountpoint", jsonStart.getSource().getMountPoint());
+            ConfFiles.writeProperty(fileWriter, "endpoint", jsonStart.getSource().getEndPoint());
+            ConfFiles.writeProperty(fileWriter, "access", jsonStart.getSource().getAccess());
+            ConfFiles.writeProperty(fileWriter, "secret", jsonStart.getSource().getSecret());
+            ConfFiles.writeProperty(fileWriter, "bucket", jsonStart.getSource().getBucket());
+            ConfFiles.writeProperty(fileWriter, "prefix", jsonStart.getSource().getPrefix());
+            ConfFiles.writeProperty(fileWriter, "part_size", jsonStart.getSource().getMoveSize());
             
             fileWriter.close();
         } catch (IOException e) {
@@ -261,31 +241,11 @@ public class Start extends MoverRequest {
             }
 
             Writer fileWriter = ConfFiles.ownerOnlyWriter(fullPath);
-            if (jsonStart.getTarget().getEndPoint() == null) {
-                fileWriter.write("endpoint=\n");
-            } else {
-                fileWriter.write("endpoint=" + jsonStart.getTarget().getEndPoint() + "\n");
-            }
-            if (jsonStart.getTarget().getAccess() == null) {
-                fileWriter.write("access=\n");
-            } else {
-                fileWriter.write("access=" + jsonStart.getTarget().getAccess() + "\n");
-            }
-            if (jsonStart.getTarget().getSecret() == null) {
-                fileWriter.write("secret=\n");
-            } else {
-                fileWriter.write("secret=" + jsonStart.getTarget().getSecret() + "\n");
-            }
-            if (jsonStart.getTarget().getBucket() == null) {
-                fileWriter.write("bucket=\n");
-            } else {
-                fileWriter.write("bucket=" + jsonStart.getTarget().getBucket() + "\n");
-            }
-            if (jsonStart.getTarget().getPrefix() == null) {
-                fileWriter.write("prefix=\n");
-            } else {
-                fileWriter.write("prefix=" + jsonStart.getTarget().getPrefix() + "\n");
-            }
+            ConfFiles.writeProperty(fileWriter, "endpoint", jsonStart.getTarget().getEndPoint());
+            ConfFiles.writeProperty(fileWriter, "access", jsonStart.getTarget().getAccess());
+            ConfFiles.writeProperty(fileWriter, "secret", jsonStart.getTarget().getSecret());
+            ConfFiles.writeProperty(fileWriter, "bucket", jsonStart.getTarget().getBucket());
+            ConfFiles.writeProperty(fileWriter, "prefix", jsonStart.getTarget().getPrefix());
 
             fileWriter.close();
         } catch (IOException e) {

@@ -11,6 +11,7 @@
 package com.pspace.ifsmover.rest.repository;
 
 import com.pspace.ifsmover.rest.S3Config;
+import com.pspace.ifsmover.rest.exception.RestException;
 
 public interface Repository {
     public final String IFS_FILE = "file";
@@ -42,5 +43,5 @@ public interface Repository {
     String getErrCode();
     String getErrMessage();
     void setConfig(S3Config config, boolean isSource);
-    int check();
+    int check() throws RestException;
 }
